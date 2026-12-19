@@ -43,13 +43,16 @@ def heart_disease_page():
             model = model_asset(MODEL)
             classes = list(model.classes_)
             scores = model.predict_proba(sample)[0]
+            prediction = model.predict(sample)[0]
+            model_label = {0: "No heart disease", 1: "Heart disease"}[prediction]
             negative, positive = classes.index(0), classes.index(1)
         except Exception:
             LOG.exception("Heart sample prediction failed")
             st.error("The trained model could not run this example. No score was generated.")
             return
-    result("Heart model scores", "Class scores for this fictional example. These are not clinical risks.",
-           [("Class 0 · negative", f"{scores[negative]:.2%}"), ("Class 1 · positive", f"{scores[positive]:.2%}")])
+    result("Heart model scores", "Output for the submitted fictional example.",
+           [("No heart disease", f"{scores[negative]:.2%}"), ("Heart disease", f"{scores[positive]:.2%}")],
+           model_label=model_label)
     names = ["Age", "Sex", "Chest pain type", "Resting blood pressure", "Cholesterol", "Fasting blood sugar",
              "Resting ECG", "Maximum heart rate", "Exercise-induced angina", "ST depression", "ST slope",
              "Major vessels", "Thalassemia"]
@@ -58,7 +61,7 @@ def heart_disease_page():
             base, contributions = explain(tree_explainer(MODEL), sample, names, positive)
             values = [f"{age} years", sex, cp, f"{bp} mmHg", f"{cholesterol} mg/dL", sugar, ecg,
                       f"{hr} bpm", angina, depression, slope, vessels, thal]
-            show_explanation(base, contributions, "Class 1 · positive", "model probability scale",
+            show_explanation(base, contributions, "Heart disease (Class 1)", "model probability scale",
                              float(scores[positive]), feature_values=dict(zip(names, values)))
         except Exception:
             LOG.exception("Heart SHAP explanation failed")

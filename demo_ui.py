@@ -26,8 +26,18 @@ def intro(number, title, description):
 """)
 
 
-def result(title, description, metrics):
-    st.html(f'<div class="output-heading"><span class="section-kicker">02 · OUTPUT</span><h2>{escape(title)}</h2><p>{escape(description)}</p></div>')
+def result(title, description, metrics, *, model_label=None):
+    if model_label is None:
+        st.html(f'<div class="output-heading"><span class="section-kicker">02 · OUTPUT</span><h2>{escape(title)}</h2><p>{escape(description)}</p></div>')
+    else:
+        st.html(f"""
+<section class="prediction-label" aria-labelledby="predicted-label">
+  <span class="section-kicker">02 · MODEL PREDICTION</span>
+  <h2 id="predicted-label">{escape(model_label)}</h2>
+  <p>{escape(description)} A model prediction is not a medical diagnosis.</p>
+</section>
+""")
+        st.caption(title)
     for col, (label, value) in zip(st.columns(len(metrics)), metrics):
         col.metric(label, value)
 

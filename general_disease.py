@@ -51,9 +51,9 @@ def general_disease_page():
             LOG.exception("General illness sample prediction failed")
             st.error("The trained model could not run this example. No score was generated.")
             return
-    result("Symptom model result", "The label and score come from the training dataset’s classes.", [
-        ("Dataset label", output), ("Model score for this label", f"{score:.2%}"),
-    ])
+    result("Symptom model score", "The model selected this label from its training dataset’s classes.", [
+        ("Model score for this label", f"{score:.2%}"),
+    ], model_label=output)
     with st.spinner("Calculating feature contributions…"):
         try:
             base, contributions = explain(tree_explainer(MODEL), sample, [label(n) for n in column_names], class_index)

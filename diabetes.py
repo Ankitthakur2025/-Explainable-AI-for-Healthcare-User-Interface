@@ -41,13 +41,16 @@ def diabetes_page():
             }])
             model = model_asset(MODEL)
             scores = model.predict_proba(sample)[0]
+            prediction = model.predict(sample)[0]
+            model_label = {0: "No diabetes", 1: "Diabetes"}[prediction]
             negative, positive = list(model.classes_).index(0), list(model.classes_).index(1)
         except Exception:
             LOG.exception("Diabetes sample prediction failed")
             st.error("The trained model could not run this example. No score was generated.")
             return
-    result("Diabetes model scores", "Class scores for this fictional example. These are not clinical risks.",
-           [("Class 0 · negative", f"{scores[negative]:.2%}"), ("Class 1 · positive", f"{scores[positive]:.2%}")])
+    result("Diabetes model scores", "Output for the submitted fictional example.",
+           [("No diabetes", f"{scores[negative]:.2%}"), ("Diabetes", f"{scores[positive]:.2%}")],
+           model_label=model_label)
     with st.spinner("Calculating feature contributions…"):
         try:
             preprocessor = model.named_steps["preprocessor"]
@@ -62,7 +65,7 @@ def diabetes_page():
                 "Heart disease history": heart, "Smoking history": smoking, "BMI": f"{bmi:.1f} kg/m²",
                 "HbA1c": f"{hba1c:.1f}%", "Blood glucose": f"{glucose:.0f} mg/dL",
             }
-            show_explanation(base, contributions, "Class 1 · positive", "raw model score (log-odds, not a percentage)",
+            show_explanation(base, contributions, "Diabetes (Class 1)", "raw model score (log-odds, not a percentage)",
                              margin, feature_values=values)
         except Exception:
             LOG.exception("Diabetes SHAP explanation failed")
