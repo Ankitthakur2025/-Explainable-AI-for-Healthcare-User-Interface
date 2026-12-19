@@ -10,33 +10,6 @@ def load_heart_model():
         return pickle.load(file)
 
 
-# --- Donut Chart ---
-def create_donut_chart(percentage, label, has_disease=False):
-    import matplotlib.pyplot as plt
-
-    fig, ax = plt.subplots(figsize=(6, 6))
-    fig.patch.set_alpha(0.0)
-    ax.patch.set_alpha(0.0)
-    if has_disease:
-        main_color = '#d9534f'
-        secondary_color = '#a94442'
-    else:
-        main_color = '#5cb85c'
-        secondary_color = '#3e8e41'
-
-    size_of_chunks = [percentage, 100 - percentage]
-    ax.pie(size_of_chunks, colors=[main_color, secondary_color],
-           wedgeprops=dict(width=0.3), startangle=90)
-    centre_circle = plt.Circle((0, 0), 0.70, fc='black')
-    fig.gca().add_artist(centre_circle)
-    ax.text(0, 0, f"{percentage:.2f}%", ha='center', va='center',
-            fontsize=22, color='white', weight='bold')
-    fig.suptitle(label, fontsize=16, color='white', y=0.98,
-                 backgroundcolor=main_color, x=0.5, ha='center', weight='bold')
-    ax.axis('equal')
-    return fig
-
-
 # --- Main Page ---
 def heart_disease_page():
     st.title("Heart disease model")
@@ -65,7 +38,6 @@ def heart_disease_page():
 
             import pandas as pd
             import numpy as np
-            import matplotlib.pyplot as plt
 
             sex_numeric = 1 if sex == "Male" else 0
             input_df = pd.DataFrame([[age, sex_numeric, cp, trestbps, chol, fbs, restecg,
@@ -81,25 +53,16 @@ def heart_disease_page():
             prediction = heart_disease_model.predict(input_df)[0]
             proba = heart_disease_model.predict_proba(input_df)[0]
 
-            st.subheader("Prediction Result")
-            col_donut, col_metrics = st.columns([1, 2])
-            with col_donut:
-                if prediction == 1:
-                    donut = create_donut_chart(proba[1]*100, "Heart Disease", True)
-                else:
-                    donut = create_donut_chart(proba[0]*100, "No Heart Disease", False)
-                st.pyplot(donut)
-                plt.close()
-                
+            st.subheader("Model result")
+            st.caption("These are model scores for this example, not a clinical assessment.")
+            negative, positive = st.columns(2)
+            negative.metric("Model score · Class 0", f"{proba[0]*100:.2f}%")
+            positive.metric("Model score · Class 1", f"{proba[1]*100:.2f}%")
 
-            with col_metrics:
-                st.metric("Model score · Class 0", f"{proba[0]*100:.2f}%")
-                st.metric("Model score · Class 1", f"{proba[1]*100:.2f}%")
-
-            st.markdown("---")
+            st.divider()
             st.subheader("Explainable AI (SHAP) Visualization")
-
-            # --- SHAP Explanation ---
+            st.caption("The waterfall explains the positive class. Each bar moves the model output up or down relative to its baseline.")
+            import matplotlib.pyplot as plt
             import shap
 
             explainer = shap.TreeExplainer(heart_disease_model)
@@ -144,17 +107,17 @@ def heart_disease_page():
             top_neg = shap_df[shap_df['SHAP Value'] < 0].head(5)
 
             fig, ax = plt.subplots(figsize=(10, 5))
-            ax.barh(top_pos['Feature'], top_pos['SHAP Value'], color='#FF3366', label='Increases Disease Risk')
-            ax.barh(top_neg['Feature'], top_neg['SHAP Value'], color='#00FF99', label='Reduces Disease Risk')
+            ax.barh(top_pos['Feature'], top_pos['SHAP Value'], color='#126356', label='Increases Disease Risk')
+            ax.barh(top_neg['Feature'], top_neg['SHAP Value'], color='#758fcb', label='Reduces Disease Risk')
             ax.set_xlabel("SHAP Value (Impact on Model Output)", fontsize=12, color='white')
             ax.set_ylabel("Feature", fontsize=12, color='white')
-            ax.set_title("Most Influential Features for Disease vs No Disease", fontsize=14, color='#FFD700', fontweight='bold')
+            ax.set_title("Most Influential Features for Disease vs No Disease", fontsize=14, color='#126356', fontweight='bold')
             ax.legend(facecolor='#0E1117', labelcolor='white')
             ax.set_facecolor("#0E1117")
             fig.patch.set_facecolor("#0E1117")
             ax.tick_params(colors='white', labelsize=10)
             for spine in ax.spines.values():
-                spine.set_color('#FFD700')
+                spine.set_color('#126356')
             st.pyplot(fig)
             plt.close()
             # --- END NEW CHART ---

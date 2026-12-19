@@ -78,18 +78,6 @@ def build_shap_background(_preprocessor, train_csv_path=None, n_samples=200):
         return bg
 
 
-# ---------- small ui helper ----------
-def create_donut(percentage, label, is_disease):
-    import matplotlib.pyplot as plt
-
-    fig, ax = plt.subplots(figsize=(3,3))
-    color_primary = '#FF3366' if is_disease else '#00FF99'
-    ax.pie([percentage, 100-percentage], colors=[color_primary, '#333333'], startangle=90, wedgeprops=dict(width=0.3))
-    ax.text(0, 0, f"{percentage:.1f}%", ha='center', va='center', fontsize=16, color=color_primary, fontweight='bold')
-    ax.set_title(label, color='white', fontsize=12, pad=-5)
-    fig.patch.set_facecolor("#103733")
-    return fig
-
 # --------------------- MAIN PAGE ---------------------
 def diabetes_page():
     # Do not call st.set_page_config here if main_app already set it
@@ -128,7 +116,6 @@ def diabetes_page():
 
         import pandas as pd
         import numpy as np
-        import matplotlib.pyplot as plt
 
         # Build raw input df (strings for categorical)
         input_df = pd.DataFrame([{
@@ -152,26 +139,16 @@ def diabetes_page():
 
         # Results display
         
-        st.subheader("Prediction Result")
-        dcol, mcol = st.columns([1,2])
-        with dcol:
-            is_d = int(pred) == 1
-            val = proba[1]*100 if is_d else proba[0]*100
-            label = "Diabetes" if is_d else "No Diabetes"
-            fig = create_donut(val, label, is_d)
-            st.pyplot(fig)
-            plt.close(fig)
-        with mcol:
-            st.metric("Model score · Class 0", f"{proba[0]*100:.2f}%")
-            st.metric("Model score · Class 1", f"{proba[1]*100:.2f}%")
-            if int(pred) == 1:
-                st.write("The model selected the positive dataset class.")
-            else:
-                st.write("The model selected the negative dataset class.")
+        st.subheader("Model result")
+        st.caption("These are model scores for this example, not a clinical assessment.")
+        negative, positive = st.columns(2)
+        negative.metric("Model score · Class 0", f"{proba[0]*100:.2f}%")
+        positive.metric("Model score · Class 1", f"{proba[1]*100:.2f}%")
 
-        # ========= SHAP Explanation block (user requested format) =========
-        st.markdown("---")
+        st.divider()
         st.subheader("Explainable AI (SHAP)")
+        st.caption("Each bar shows how a feature changed the model’s output relative to its baseline.")
+        import matplotlib.pyplot as plt
         import shap
         from xgboost import XGBClassifier
         from catboost import CatBoostClassifier
@@ -320,7 +297,7 @@ def diabetes_page():
                     'SHAP Value': shap_explanation.values
                 }).sort_values(by='SHAP Value', key=lambda s: np.abs(s), ascending=False).head(10)
                 fig2, ax2 = plt.subplots(figsize=(10,6))
-                colors = ['#FF3366' if v>0 else '#00FF99' for v in shap_df_plot['SHAP Value']]
+                colors = ['#126356' if v>0 else '#758fcb' for v in shap_df_plot['SHAP Value']]
                 ax2.barh(shap_df_plot['Feature'], shap_df_plot['SHAP Value'], color=colors)
                 ax2.invert_yaxis()
                 st.pyplot(fig2)
@@ -340,18 +317,18 @@ def diabetes_page():
 
             fig, ax = plt.subplots(figsize=(10, 5))
             if not top_pos.empty:
-                ax.barh(top_pos['Feature'], top_pos['SHAP Value'], color='#FF3366', label='Increases Disease Risk')
+                ax.barh(top_pos['Feature'], top_pos['SHAP Value'], color='#126356', label='Increases Disease Risk')
             if not top_neg.empty:
-                ax.barh(top_neg['Feature'], top_neg['SHAP Value'], color='#00FF99', label='Reduces Disease Risk')
+                ax.barh(top_neg['Feature'], top_neg['SHAP Value'], color='#758fcb', label='Reduces Disease Risk')
             ax.set_xlabel("SHAP Value (Impact on Model Output)", fontsize=12, color='white')
             ax.set_ylabel("Feature", fontsize=12, color='white')
-            ax.set_title("Most Influential Features for Disease vs No Disease", fontsize=14, color='#FFD700', fontweight='bold')
+            ax.set_title("Most Influential Features for Disease vs No Disease", fontsize=14, color='#126356', fontweight='bold')
             ax.legend(facecolor='#0E1117', labelcolor='white')
             ax.set_facecolor("#0E1117")
             fig.patch.set_facecolor("#103733")
             ax.tick_params(colors='white', labelsize=10)
             for spine in ax.spines.values():
-                spine.set_color('#FFD700')
+                spine.set_color('#126356')
             st.pyplot(fig)
             plt.close()
 
