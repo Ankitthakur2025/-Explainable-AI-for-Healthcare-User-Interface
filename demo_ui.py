@@ -19,10 +19,24 @@ def model_asset(name):
 def intro(number, title, description):
     st.html(f"""
 <section class="tool-intro">
-  <span class="section-kicker">INTERACTIVE LAB · {escape(number)}</span>
+  <div class="tool-tag"><span class="tool-index">{escape(number)}</span><span class="section-kicker">INTERACTIVE LAB</span></div>
   <h1>{escape(title)}</h1>
   <p>{escape(description)}</p>
+  <div class="tool-flow" aria-label="Demo steps">
+    <span>1. Sample inputs</span><span>2. {"Result" if number == "04" else "Model prediction"}</span>
+    {'' if number == '04' else '<span>3. SHAP explanation</span>'}
+  </div>
 </section>
+""")
+
+
+def form_heading(title, description):
+    st.html(f"""
+<div class="form-heading">
+  <span class="section-kicker">STEP 01</span>
+  <h2>{escape(title)}</h2>
+  <p>{escape(description)}</p>
+</div>
 """)
 
 
@@ -32,14 +46,15 @@ def result(title, description, metrics, *, model_label=None):
     else:
         st.html(f"""
 <section class="prediction-label" aria-labelledby="predicted-label">
-  <span class="section-kicker">02 · MODEL PREDICTION</span>
+  <div class="prediction-meta"><span class="section-kicker">02 · MODEL PREDICTION</span><span>Fictional example</span></div>
   <h2 id="predicted-label">{escape(model_label)}</h2>
   <p>{escape(description)} A model prediction is not a medical diagnosis.</p>
 </section>
 """)
         st.caption(title)
-    for col, (label, value) in zip(st.columns(len(metrics)), metrics):
-        col.metric(label, value)
+    with st.container(key="result-metrics"):
+        for col, (label, value) in zip(st.columns(len(metrics), gap="medium"), metrics):
+            col.metric(label, value)
 
 
 @st.cache_resource

@@ -2,7 +2,7 @@ import logging
 
 import streamlit as st
 
-from demo_ui import explain, intro, model_asset, result, show_explanation, tree_explainer
+from demo_ui import explain, form_heading, intro, model_asset, result, show_explanation, tree_explainer
 
 MODEL = "heart_model.pkl"
 LOG = logging.getLogger(__name__)
@@ -11,22 +11,26 @@ LOG = logging.getLogger(__name__)
 def heart_disease_page():
     intro("01", "Heart disease model", "Run the preset from the research example or change the fictional values, then inspect how the model reached its output.")
     with st.form("heart_sample", border=True):
-        st.subheader("01 · Sample inputs")
-        st.caption("The form is prefilled. Use these values to reproduce the example in your printout.")
-        a, b, c = st.columns(3)
-        age = a.number_input("Age (years)", 1, 120, 50)
-        sex = b.selectbox("Sex in this dataset", ["Male", "Female"])
-        cp = c.number_input("Chest pain type (dataset code)", 0, 3, 0)
-        bp = a.number_input("Resting blood pressure (mmHg)", 80, 220, 80)
-        cholesterol = b.number_input("Cholesterol (mg/dL)", 100, 600, 100)
-        sugar = c.selectbox("Fasting blood sugar above 120 mg/dL?", ["No", "Yes"])
-        ecg = a.number_input("Resting ECG (dataset code)", 0, 2, 0)
-        hr = b.number_input("Maximum heart rate (bpm)", 60, 220, 60)
-        angina = c.selectbox("Exercise-induced angina?", ["No", "Yes"])
-        depression = a.number_input("ST depression", 0.0, 7.0, 1.0, 0.1)
-        slope = b.number_input("ST slope (dataset code)", 0, 2, 0)
-        vessels = c.number_input("Major vessels (dataset count)", 0, 3, 0)
-        thal = a.number_input("Thalassemia (dataset code)", 1, 3, 1)
+        form_heading("Sample inputs", "A fictional preset is filled in. Run it as-is or change the values.")
+        with st.container(key="heart-profile"):
+            st.markdown("#### Profile and readings")
+            a, b, c = st.columns(3, gap="medium")
+            age = a.number_input("Age (years)", 1, 120, 50)
+            sex = b.selectbox("Sex in this dataset", ["Male", "Female"])
+            bp = c.number_input("Resting blood pressure (mmHg)", 80, 220, 80)
+            cholesterol = a.number_input("Cholesterol (mg/dL)", 100, 600, 100)
+            sugar = b.selectbox("Fasting blood sugar above 120 mg/dL?", ["No", "Yes"])
+            hr = c.number_input("Maximum heart rate (bpm)", 60, 220, 60)
+        with st.container(key="heart-features"):
+            st.markdown("#### Exercise and dataset features")
+            a, b, c = st.columns(3, gap="medium")
+            cp = a.number_input("Chest pain type (dataset code)", 0, 3, 0)
+            ecg = b.number_input("Resting ECG (dataset code)", 0, 2, 0)
+            angina = c.selectbox("Exercise-induced angina?", ["No", "Yes"])
+            depression = a.number_input("ST depression", 0.0, 7.0, 1.0, 0.1)
+            slope = b.number_input("ST slope (dataset code)", 0, 2, 0)
+            vessels = c.number_input("Major vessels (dataset count)", 0, 3, 0)
+            thal = a.number_input("Thalassemia (dataset code)", 1, 3, 1)
         run = st.form_submit_button("Analyze Heart Health", type="primary")
 
     if not run:

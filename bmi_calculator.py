@@ -1,6 +1,6 @@
 import streamlit as st
 
-from demo_ui import intro, result
+from demo_ui import form_heading, intro, result
 
 
 def calculate_bmi(weight_kg, height_cm):
@@ -14,7 +14,7 @@ def convert_us_to_metric(feet, inches, pounds):
 def bmi_calculator_page():
     intro("04", "BMI calculator", "Try the arithmetic with an adult fictional sample. This calculator does not use a trained model or SHAP.")
     with st.container(border=True):
-        st.subheader("01 · Sample inputs")
+        form_heading("Sample inputs", "Choose Metric or US units, then enter an adult sample’s height and weight.")
         units = st.radio("Unit system", ["Metric", "US"], horizontal=True, key="bmi_units")
         with st.form(f"bmi_{units}", border=False):
             if units == "Metric":

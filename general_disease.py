@@ -2,7 +2,7 @@ import logging
 
 import streamlit as st
 
-from demo_ui import explain, intro, model_asset, result, show_explanation, tree_explainer
+from demo_ui import explain, form_heading, intro, model_asset, result, show_explanation, tree_explainer
 
 MODEL = "best_model.pkl"
 LOG = logging.getLogger(__name__)
@@ -22,7 +22,7 @@ def general_disease_page():
         return
     preset = [name for name in ("itching", "skin_rash") if name in vocabulary]
     with st.form("illness_sample", border=True):
-        st.subheader("01 · Sample inputs")
+        form_heading("Sample inputs", "Choose up to five keywords. The example already has two selected.")
         symptoms = st.multiselect("Fictional symptom keywords", vocabulary, default=preset or vocabulary[:1],
                                   max_selections=5, format_func=label)
         run = st.form_submit_button("Analyze Health Condition", type="primary")

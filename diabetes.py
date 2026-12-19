@@ -2,7 +2,7 @@ import logging
 
 import streamlit as st
 
-from demo_ui import explain, intro, model_asset, result, show_explanation, tree_explainer
+from demo_ui import explain, form_heading, intro, model_asset, result, show_explanation, tree_explainer
 
 MODEL = "best_diabetes_model.pkl"
 LOG = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ LABELS = {
 def diabetes_page():
     intro("02", "Diabetes model", "Use the fictional preset to compare the two model scores and see which features moved the output.")
     with st.form("diabetes_sample", border=True):
-        st.subheader("01 · Sample inputs")
+        form_heading("Sample inputs", "Start with the fictional preset or change the sample readings.")
         a, b = st.columns(2)
         gender = a.selectbox("Gender in this dataset", ["Female", "Male", "Other"])
         age = b.number_input("Age (years)", 1, 120, 30)

@@ -20,8 +20,8 @@ def open_page(name):
 
 st.html("""
 <div class="masthead">
-  <div class="brand"><span class="brand-icon" aria-hidden="true">✳</span><div><strong>Explainable AI</strong><small>Healthcare research demo</small></div></div>
-  <span class="masthead-note">M.Sc. Computer Science · Ankit</span>
+  <div class="brand"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true"><path d="M3 13h4l2.2-5.5 3.1 9 2.4-5h6.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Explainable AI</strong><small>Healthcare research demo</small></div></div>
+  <span class="masthead-note"><span class="masthead-dot"></span> M.Sc. Research · Ankit</span>
 </div>
 """)
 with st.container(key="research-nav"):
@@ -33,7 +33,7 @@ if selected == "Overview":
       <div class="hero-copy">
         <div class="eyebrow"><span></span> M.SC. DISSERTATION PROJECT</div>
         <h1 id="hero-heading">Explainable AI for Healthcare</h1>
-        <p>Run a fictional example, then see what drove the model’s prediction with an interactive SHAP explanation.</p>
+        <p>See what drives a model prediction. Start with a fictional example and follow the result from the model score to the features that influenced it.</p>
         <div class="hero-tags"><span>Python</span><span>Streamlit</span><span>SHAP</span></div>
       </div>
       <figure class="feature-preview">
@@ -70,7 +70,7 @@ if selected == "Overview":
         for column, (number, title, category, description) in zip(st.columns(2, gap="medium"), MODULES[start:start + 2]):
             with column, st.container(border=True, key=f"module-{number}"):
                 st.html(f'<div class="module-meta"><span>{number}</span><small>{category}</small></div><h3>{title}</h3><p class="module-description">{description}</p>')
-                st.button(f"Open {title} →", on_click=open_page, args=(title,))
+                st.button(f"Open {title} →", on_click=open_page, args=(title,), width="stretch")
     st.html("""
     <section class="research-about">
       <span class="section-kicker">THE RESEARCH</span>
