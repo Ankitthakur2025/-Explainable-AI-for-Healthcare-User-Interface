@@ -1,20 +1,27 @@
 # Explainable AI for Healthcare
 
-M.Sc. Computer Science dissertation project that pairs machine learning predictions with feature-level explanations. I compared 10 classifiers and built a Streamlit interface so readers can inspect which inputs influenced an individual heart disease prediction.
+**A Streamlit research app that explains what influenced a machine learning prediction.**
 
-**[Open the live research demo](https://explainable-ai-for-healthcare-user-509w.onrender.com/)** · Python · Streamlit · SHAP
+[Open the live demo](https://explainable-ai-for-healthcare-user-509w.onrender.com/) · [How it works](#how-it-works) · [Run locally](#run-locally)
 
-> Educational research prototype. It is not a diagnostic tool. Use only synthetic or public sample inputs.
+[![Explainable AI for Healthcare: Streamlit home screen with Heart Disease, Diabetes, General Diseases, and BMI tabs](https://raw.githubusercontent.com/Ankitthakur2025/ankit-thakur-portfolio.dev/main/assets/images/projects/XAI.png)](https://explainable-ai-for-healthcare-user-509w.onrender.com/)
 
-## Quick walkthrough
+*Actual Streamlit home screen. The Render instance can take time to start.*
 
-1. Open **Heart Disease Prediction** and keep the sample inputs.
-2. Select **Analyze Heart Health** to see the model’s prediction.
-3. Scroll to **Explainable AI (SHAP) Visualization** to see how individual features moved the model output. This describes the model’s behavior, not medical causation.
+## How it works
 
-[![Screenshot of the Streamlit healthcare research prototype](https://github.com/user-attachments/assets/e841392f-d48c-4fc2-a130-62ede8ac23c2)](https://explainable-ai-for-healthcare-user-509w.onrender.com/)
+```mermaid
+flowchart LR
+    A["Sample form inputs"] --> B["Prepare features"] --> C["Model prediction"] --> D["SHAP explanation"]
+```
 
-The Render instance can take time to start on the first visit. The screenshot above is a preview, not a screen recording.
+1. Open **Heart Disease** and keep the default sample inputs.
+2. Select **Analyze Heart Health**. The app prepares the input features and passes them to the trained model.
+3. Scroll to the **SHAP visualization** to see which features pushed the model output up or down.
+
+I compared **10 classifiers** for my M.Sc. dissertation and built the Streamlit interface. The app also includes diabetes and general-disease demos and a BMI calculator.
+
+> Research prototype, not a diagnostic tool. Use synthetic or public sample inputs. SHAP explains model behavior, not medical causation.
 
 ## Run locally
 
