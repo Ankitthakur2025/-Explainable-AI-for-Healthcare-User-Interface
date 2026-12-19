@@ -5,7 +5,7 @@ import streamlit as st
 st.set_page_config(page_title="Explainable AI for Healthcare | Ankit", page_icon="🔎", layout="wide", initial_sidebar_state="collapsed")
 st.html(Path(__file__).with_name("interface.css"))
 
-PAGES = ["Overview", "Heart Disease", "Diabetes", "General Illness", "BMI Calculator"]
+PAGES = ["Overview", "Heart Disease", "Diabetes", "General Illness", "BMI Calculator", "About"]
 MODULES = (
     ("01", "Heart Disease", "MODEL + SHAP", "See how a sample’s features move the heart model’s output."),
     ("02", "Diabetes", "MODEL + SHAP", "Explore a sample classification and the features behind it."),
@@ -78,6 +78,38 @@ if selected == "Overview":
       <p>I compared 10 classifiers in my M.Sc. Computer Science dissertation at Dayalbagh Educational Institute and built this interface to make their outputs easier to explore. SHAP explains the model’s behavior, not medical causation.</p>
     </section>
     """)
+    st.button("About this project →", on_click=open_page, args=("About",))
+elif selected == "About":
+    st.html("""
+    <section class="tool-intro" aria-labelledby="about-heading">
+      <span class="section-kicker">M.SC. COMPUTER SCIENCE · DISSERTATION</span>
+      <h1 id="about-heading">About the project</h1>
+      <p>Explainable AI for Healthcare is an academic research demo by Ankit, based on his dissertation at Dayalbagh Educational Institute. It focuses on a practical question: can you see what influenced a classifier’s output instead of only seeing a score?</p>
+    </section>
+    <div class="about-grid">
+      <article>
+        <span class="section-kicker">01 · DATA AND SCOPE</span>
+        <h2>Three classification tasks</h2>
+        <p>The dissertation used the UCI Heart Disease dataset and the Diabetes Prediction and Disease Prediction Using Machine Learning datasets from Kaggle. These support the heart disease, diabetes, and general illness demos. BMI is a separate calculator that uses a formula, not a trained model.</p>
+      </article>
+      <article>
+        <span class="section-kicker">02 · MODEL EVALUATION</span>
+        <h2>Ten classifiers compared</h2>
+        <p>The dissertation compared methods such as logistic regression, decision trees, Random Forest, boosted trees and ensemble voting. It used accuracy, precision, recall, F1, and confusion matrices to compare performance on the evaluated datasets.</p>
+      </article>
+      <article>
+        <span class="section-kicker">03 · EXPLAINABILITY</span>
+        <h2>What SHAP shows</h2>
+        <p>The research used SHAP to study feature influence across examples and on individual outputs. In the app, the waterfall traces a baseline to the current output. Top Factors compares each contribution against zero, and the written breakdown explains the strongest effects in each direction.</p>
+      </article>
+      <article>
+        <span class="section-kicker">04 · LIMITATIONS</span>
+        <h2>Research, not diagnosis</h2>
+        <p>Results on these datasets do not establish clinical performance. SHAP explains model behavior, not what caused a condition. Scores are not individual health risks. Use the fictional presets and do not enter personal health information.</p>
+      </article>
+    </div>
+    """)
+    st.button("Try the heart example →", type="primary", on_click=open_page, args=("Heart Disease",))
 elif selected == "Heart Disease":
     from heart_disease import heart_disease_page
 

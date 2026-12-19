@@ -98,7 +98,70 @@ def waterfall(baseline, contributions, expected=None):
     return point, "".join(rows)
 
 
-def show_explanation(baseline, contributions, target, scale, expected=None):
+
+def top_factors(contributions, target, scale, feature_values=None):
+    nonzero = [(name, value) for name, value in contributions if value != 0]
+    if not nonzero:
+        st.info("No feature moved the explained output for this example.")
+        return
+
+    feature_values = feature_values or {}
+    ranked = sorted(nonzero, key=lambda item: abs(item[1]), reverse=True)
+    span = abs(ranked[0][1])
+
+    def number(value):
+        return f"{value:+.3f}" if abs(value) >= .0005 else f"{value:+.2g}"
+
+    bars = []
+    for feature, delta in ranked[:10]:
+        size = 46 * abs(delta) / span
+        left = 50 if delta > 0 else 50 - size
+        direction = "raises" if delta > 0 else "lowers"
+        bars.append(
+            f'<tr><th scope="row">{escape(feature)}</th><td class="wf-track impact-zero">'
+            f'<span aria-hidden="true" class="wf-bar {direction}" style="left:{left:.3f}%;width:{size:.3f}%"></span></td>'
+            f'<td class="wf-delta {direction}">{number(delta)}</td></tr>'
+        )
+
+    def direction_list(raising):
+        matches = [(name, value) for name, value in ranked if (value > 0) == raising][:3]
+        if not matches:
+            return "<p>No feature moved the output in this direction.</p>"
+        items = []
+        for name, delta in matches:
+            sample_value = feature_values.get(name)
+            example = f' <span class="factor-value">Input: {escape(str(sample_value))}</span>' if sample_value is not None else ""
+            items.append(
+                f'<li><strong>{escape(name)}</strong>{example}'
+                f'<span class="factor-change">{number(delta)} SHAP</span></li>'
+            )
+        return "<ul>" + "".join(items) + "</ul>"
+
+    st.html(f"""
+<section class="shap-report top-factors" aria-labelledby="top-factors-title">
+  <span class="section-kicker">04 · FEATURE IMPACT</span>
+  <h2 id="top-factors-title">Top Factors</h2>
+  <p>The largest contributions for <strong>{escape(target)}</strong> on the {escape(scale)}.
+     Unlike the waterfall, every bar here starts at zero so you can compare magnitudes directly.</p>
+  <table class="wf-table factors-table">
+    <thead><tr><th scope="col">Feature</th><th scope="col"><span class="factor-axis"><span>Lower</span><span>0</span><span>Higher</span></span></th><th scope="col">SHAP</th></tr></thead>
+    <tbody>{"".join(bars)}</tbody>
+  </table>
+</section>
+<section class="shap-report factor-reading" aria-labelledby="factor-reading-title">
+  <span class="section-kicker">05 · PLAIN-LANGUAGE EXPLANATION</span>
+  <h2 id="factor-reading-title">How Features Influence the Prediction</h2>
+  <p>For this example, these features moved the model’s score for <strong>{escape(target)}</strong> the most in each direction.
+     The direction is specific to this model and these inputs, not a medical cause or a general rule.</p>
+  <div class="factor-grid">
+    <div><h3 class="raises">Pushes the score higher</h3>{direction_list(True)}</div>
+    <div><h3 class="lowers">Pushes the score lower</h3>{direction_list(False)}</div>
+  </div>
+</section>
+""")
+
+
+def show_explanation(baseline, contributions, target, scale, expected=None, *, feature_values=None):
     final, rows = waterfall(baseline, contributions, expected)
     st.html(f"""
 <section class="shap-report" aria-labelledby="shap-title">
@@ -117,3 +180,4 @@ def show_explanation(baseline, contributions, target, scale, expected=None):
   <p class="wf-legend"><span class="raises">+ Raises output</span><span class="lowers">− Lowers output</span><span>Model behavior, not medical causation.</span></p>
 </section>
 """)
+    top_factors(contributions, target, scale, feature_values)

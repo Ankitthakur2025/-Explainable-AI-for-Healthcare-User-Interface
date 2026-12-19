@@ -56,7 +56,10 @@ def heart_disease_page():
     with st.spinner("Calculating feature contributions…"):
         try:
             base, contributions = explain(tree_explainer(MODEL), sample, names, positive)
-            show_explanation(base, contributions, "Class 1 · positive", "model probability scale", float(scores[positive]))
+            values = [f"{age} years", sex, cp, f"{bp} mmHg", f"{cholesterol} mg/dL", sugar, ecg,
+                      f"{hr} bpm", angina, depression, slope, vessels, thal]
+            show_explanation(base, contributions, "Class 1 · positive", "model probability scale",
+                             float(scores[positive]), feature_values=dict(zip(names, values)))
         except Exception:
             LOG.exception("Heart SHAP explanation failed")
             st.warning("The model returned scores, but its explanation could not be verified for this example.")

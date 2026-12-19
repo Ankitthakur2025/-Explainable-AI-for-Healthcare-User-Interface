@@ -57,7 +57,8 @@ def general_disease_page():
     with st.spinner("Calculating feature contributions…"):
         try:
             base, contributions = explain(tree_explainer(MODEL), sample, [label(n) for n in column_names], class_index)
-            show_explanation(base, contributions, output, "model probability scale", score)
+            values = {label(name): "Selected" if name in selected else "Not selected" for name in column_names}
+            show_explanation(base, contributions, output, "model probability scale", score, feature_values=values)
         except Exception:
             LOG.exception("General illness SHAP explanation failed")
             st.warning("The model returned a label, but its explanation could not be verified for this example.")

@@ -17,13 +17,15 @@ flowchart LR
 
 1. From **Overview**, choose **Open Heart Disease** and keep the fictional sample inputs.
 2. Select **Analyze Heart Health**. The app prepares the input features and passes them to the trained model.
-3. Read the **Explainable AI (SHAP) Visualization** beneath the model result. The waterfall shows the baseline, signed contributions and explained output, with readable feature names and print styling.
+3. Read the **Explainable AI (SHAP) Visualization** beneath the model result. The waterfall shows the baseline, signed contributions and explained output, with readable feature names and print styling. **Top Factors** compares the largest signed contributions from a common zero line. **How Features Influence the Prediction** lists the main influences in each direction for the submitted example.
 
 I compared **10 classifiers** for my M.Sc. Computer Science dissertation at Dayalbagh Educational Institute and built the Streamlit interface. The overview loads without importing the prediction modules; each tool loads only when opened, and the heart and diabetes models load when an example is submitted. Diabetes and general illness use the same explanation layout; the BMI calculator shows its formula instead because it does not use a trained model.
 
 **Built by Ankit.**
 
 > Research prototype, not a diagnostic tool. Use synthetic or public sample inputs. SHAP explains model behavior, not medical causation.
+
+The in-app **About** page describes the dissertation, model evaluation, how to read the explanations, and the limitations of the demo.
 
 ## Run locally
 

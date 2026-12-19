@@ -57,7 +57,13 @@ def diabetes_page():
             explainer = tree_explainer(MODEL, pipeline=True)
             base, contributions = explain(explainer, transformed, names, positive)
             margin = float(classifier.predict(transformed, output_margin=True)[0])
-            show_explanation(base, contributions, "Class 1 · positive", "raw model score (log-odds, not a percentage)", margin)
+            values = {
+                "Gender": gender, "Age": f"{age} years", "Hypertension history": hypertension,
+                "Heart disease history": heart, "Smoking history": smoking, "BMI": f"{bmi:.1f} kg/m²",
+                "HbA1c": f"{hba1c:.1f}%", "Blood glucose": f"{glucose:.0f} mg/dL",
+            }
+            show_explanation(base, contributions, "Class 1 · positive", "raw model score (log-odds, not a percentage)",
+                             margin, feature_values=values)
         except Exception:
             LOG.exception("Diabetes SHAP explanation failed")
             st.warning("The model returned scores, but its explanation could not be verified for this example.")
