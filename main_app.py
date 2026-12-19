@@ -28,28 +28,28 @@ with st.container(key="research-nav"):
     selected = st.radio("Research demo navigation", PAGES, key="research_page", horizontal=True, label_visibility="collapsed")
 
 if selected == "Overview":
-    st.html("""
-    <section class="research-hero" aria-labelledby="hero-heading">
-      <div class="hero-copy">
-        <div class="eyebrow"><span></span> M.SC. DISSERTATION PROJECT</div>
-        <h1 id="hero-heading">Explainable AI for Healthcare</h1>
-        <p>See what drives a model prediction. Start with a fictional example and follow the result from the model score to the features that influenced it.</p>
-        <div class="hero-tags"><span>Python</span><span>Streamlit</span><span>SHAP</span></div>
-      </div>
-      <figure class="feature-preview">
-        <figcaption><div><small>FEATURE IMPACT</small><strong>How to read a SHAP chart</strong></div><span>ILLUSTRATIVE</span></figcaption>
-        <div class="impact-chart" role="img" aria-label="Illustrative chart: two features push the model output higher and two push it lower. No patient data.">
-          <span>Feature A</span><div class="axis"><i class="up" style="--bar:42%"></i></div>
-          <span>Feature B</span><div class="axis"><i class="down" style="--bar:30%"></i></div>
-          <span>Feature C</span><div class="axis"><i class="up" style="--bar:25%"></i></div>
-          <span>Feature D</span><div class="axis"><i class="down" style="--bar:17%"></i></div>
-        </div>
-        <div class="impact-legend"><span><i></i> Lowers output</span><span><i></i> Raises output</span></div>
-      </figure>
-    </section>
-    """)
-    with st.container(key="overview-cta"):
-        st.button("Try the heart demo →", type="primary", on_click=open_page, args=("Heart Disease",))
+    with st.container(key="lab-hero"):
+        narrative, preview = st.columns([1.12, 1], gap="large", vertical_alignment="center")
+        with narrative:
+            st.html("""
+            <div class="hero-copy">
+              <div class="lab-brow"><span></span> M.SC. DISSERTATION · BY ANKIT</div>
+              <h1>Explainable AI<br>for Healthcare</h1>
+              <p>Run a fictional case and see not just what the model predicted, but which inputs moved its score and in what direction.</p>
+            </div>
+            """)
+            st.button("Run the heart demo →", type="primary", on_click=open_page, args=("Heart Disease",))
+        with preview:
+            st.html("""
+            <figure class="example-card" aria-labelledby="example-heading">
+              <figcaption><span>DEMO PREVIEW</span><span>FICTIONAL CASE</span></figcaption>
+              <p class="example-kicker">Heart model prediction</p>
+              <strong id="example-heading">No heart disease</strong>
+              <div class="example-bar" role="img" aria-label="No heart disease score 55 percent and heart disease score 45 percent"><span></span><span></span></div>
+              <div class="example-scores"><span><b>55%</b> No heart disease</span><span><b>45%</b> Heart disease</span></div>
+              <div class="example-note"><b>Next: explain the score</b><span>SHAP shows which features moved it higher or lower.</span></div>
+            </figure>
+            """)
     st.html("""
     <section class="research-facts" aria-label="Project in brief">
       <div><strong>10</strong><span>classifiers compared in the dissertation</span></div>
@@ -64,13 +64,13 @@ st.html("""
 
 if selected == "Overview":
     st.html("""
-    <div class="section-heading"><span class="section-kicker">INTERACTIVE LAB</span><h2>Choose a demo</h2><p>Start with sample inputs, run the model, and look at the features that influenced its output.</p></div>
+    <div class="section-heading"><span class="section-kicker">INTERACTIVE LAB</span><h2>Choose a demo</h2><p>Pick a sample and inspect its output. The three model demos include SHAP; BMI is a formula-based calculator.</p></div>
     """)
     for start in (0, 2):
         for column, (number, title, category, description) in zip(st.columns(2, gap="medium"), MODULES[start:start + 2]):
             with column, st.container(border=True, key=f"module-{number}"):
                 st.html(f'<div class="module-meta"><span>{number}</span><small>{category}</small></div><h3>{title}</h3><p class="module-description">{description}</p>')
-                st.button(f"Open {title} →", on_click=open_page, args=(title,), width="stretch")
+                st.button(f"Explore {title} →", on_click=open_page, args=(title,), width="stretch")
     st.html("""
     <section class="research-about">
       <span class="section-kicker">THE RESEARCH</span>
