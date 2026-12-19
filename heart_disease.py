@@ -1,10 +1,7 @@
 import pickle
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
-import matplotlib.pyplot as plt
-import numpy as np
 
 
 @st.cache_resource
@@ -15,6 +12,8 @@ def load_heart_model():
 
 # --- Donut Chart ---
 def create_donut_chart(percentage, label, has_disease=False):
+    import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots(figsize=(6, 6))
     fig.patch.set_alpha(0.0)
     ax.patch.set_alpha(0.0)
@@ -41,7 +40,7 @@ def create_donut_chart(percentage, label, has_disease=False):
 # --- Main Page ---
 def heart_disease_page():
     st.title("Heart disease model")
-    st.caption("Start with the fictional values below, then inspect the model output and SHAP explanation.")
+    st.caption("Start with the fictional values below, then inspect the model output and SHAP explanation. The first analysis may take longer while the model loads.")
 
     col1, col2, col3 = st.columns(3)
     with col1: age = st.number_input("Age", 1, 120, 50)
@@ -63,6 +62,10 @@ def heart_disease_page():
             if sex == "Select":
                 st.error("Please select a valid gender.")
                 return
+
+            import pandas as pd
+            import numpy as np
+            import matplotlib.pyplot as plt
 
             sex_numeric = 1 if sex == "Male" else 0
             input_df = pd.DataFrame([[age, sex_numeric, cp, trestbps, chol, fbs, restecg,

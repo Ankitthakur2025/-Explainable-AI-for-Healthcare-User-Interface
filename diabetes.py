@@ -1,9 +1,6 @@
 import os
 import pickle
 from pathlib import Path
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
 import streamlit as st
 
 
@@ -22,6 +19,9 @@ def load_model(path):
 # ---------- helper: build a SHAP background dataset (tries training csv then synthetic) ----------
 @st.cache_data
 def build_shap_background(_preprocessor, train_csv_path=None, n_samples=200):
+    import numpy as np
+    import pandas as pd
+
     preprocessor = _preprocessor
     # 1) try load provided training CSV (best)
     if train_csv_path and os.path.exists(train_csv_path):
@@ -80,6 +80,8 @@ def build_shap_background(_preprocessor, train_csv_path=None, n_samples=200):
 
 # ---------- small ui helper ----------
 def create_donut(percentage, label, is_disease):
+    import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots(figsize=(3,3))
     color_primary = '#FF3366' if is_disease else '#00FF99'
     ax.pie([percentage, 100-percentage], colors=[color_primary, '#333333'], startangle=90, wedgeprops=dict(width=0.3))
@@ -92,7 +94,7 @@ def create_donut(percentage, label, is_disease):
 def diabetes_page():
     # Do not call st.set_page_config here if main_app already set it
     st.title("Diabetes model")
-    st.caption("Explore model scores and feature contributions using fictional inputs.")
+    st.caption("Explore model scores and feature contributions using fictional inputs. The first analysis may take longer while the model loads.")
 
     # Inputs
     c1, c2 = st.columns(2)
@@ -123,6 +125,10 @@ def diabetes_page():
         classifier = steps.get("classifier", diabetes_model)
         preprocessor = steps.get("preprocessor")
 
+
+        import pandas as pd
+        import numpy as np
+        import matplotlib.pyplot as plt
 
         # Build raw input df (strings for categorical)
         input_df = pd.DataFrame([{
