@@ -1,247 +1,101 @@
-import os, sys
 import streamlit as st
-from streamlit_option_menu import option_menu
-from PIL import Image
 
-st.markdown("""
+st.set_page_config(
+    page_title="Explainable AI for Healthcare",
+    page_icon="🔎",
+    layout="wide",
+    initial_sidebar_state="auto",
+)
+
+st.markdown(
+    """
 <style>
-
-    /* Global background */
-    .stApp {
-        background-color: #f7fafc !important;
-        font-family: 'Segoe UI', sans-serif;
-        color: black !important;
-        text-align: left !important;
-    }
-
-    /* Fix main content container width & alignment */
-    .block-container {
-        max-width: 100% !important;
-        padding-left: 2rem !important;
-        padding-right: 2rem !important;
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-        text-align: left !important;
-    }
-
-    /* Sidebar - borderless */
-    section[data-testid="stSidebar"] {
-        background-color: #ffffff !important;
-        border: none !important;
-        box-shadow: none !important;
-        text-align: left !important;
-    }
-    section[data-testid="stSidebar"] * {
-        color: #0d3b2e !important;
-        font-size: 16px;
-    }
-
-    /* Active menu - borderless */
-    .nav-link.active {
-        background-color: #8be3b7 !important;
-        color: #003322 !important;
-        border-radius: 8px;
-        font-weight: 700;
-        border: none !important;
-    }
-    .nav-link:hover {
-        background-color: #c8f7e5 !important;
-        color: #00664d !important;
-    }
-
-    /* Headings */
-    h1, h2, h3 {
-        color: #008060 !important;
-        font-weight: 700;
-        text-align: left !important;
-    }
-
-    /* Cards / containers — remove borders */
-    .stMarkdown, .stNumberInput, .stTextInput, .stSelectbox, .stTextArea, .stRadio, .stDateInput {
-        background-color: #ffffff00 !important;
-        padding: 8px !important;
-        border: none !important;
-        box-shadow: none !important;
-        text-align: left !important;
-    }
-
-    /* Input fields */
-    input, textarea, select {
-        background-color: white !important;
-        border: none !important;
-        border-radius: 6px !important;
-        color: #003322 !important;
-        box-shadow: none !important;
-        text-align: left !important;
-    }
-
-    input:focus, textarea:focus, select:focus {
-        border: none !important;
-        outline: none !important;
-        box-shadow: 0 0 0 2px #00b38666 !important;
-    }
-
-    /* Buttons */
-    .stButton>button {
-        background: linear-gradient(135deg, #00b386, #009970);
-        color: white !important;
-        padding: 0.6rem 1.2rem;
-        border: none !important;
-        border-radius: 10px;
-        font-size: 16px;
-        font-weight: 600;
-        transition: 0.3s;
-        box-shadow: 0 4px 12px rgba(0,150,100,0.2);
-    }
-    .stButton>button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 18px rgba(0,150,100,0.3);
-    }
-
-    /* Result Box */
-    .result-box {
-        background: #eafff5;
-        padding: 20px;
-        border: none !important;
-        border-radius: 10px;
-        font-size: 18px;
-        color: black;
-        box-shadow: none !important;
-        text-align: left !important;
-    }
-
-    /* Input labels */
-    label,
-    .stTextInput label, 
-    .stNumberInput label,
-    .stSelectbox label,
-    .stMultiselect label,
-    .stSlider label,
-    .stRadio label,
-    .stDateInput label,
-    .stTextArea label {
-        color: #008060 !important;
-        font-weight: 600 !important;
-        font-size: 20px !important;
-        opacity: 1 !important;
-        border: none !important;
-        text-align: left !important;
-    }
-
-    /* Placeholder text */
-    input::placeholder, textarea::placeholder {
-        color: #00a78c !important;
-        opacity: 0.6 !important;
-    }
-
-    /* Dropdown options */
-    .css-11unzgr, .css-1n7v3ny {
-        background: white !important;
-        color: #003d33 !important;
-        border: none !important;
-    }
-
-    /* Selectbox internal border remove */
-    div[data-baseweb="select"] {
-        border: none !important;
-        box-shadow: none !important;
-    }
-
-    /* Number Input spinner */
-    button.step-up, button.step-down {
-        background-color: #006f5a !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 6px !important;
-    }
-
-    /* Remove Streamlit default borders */
-    .css-1y4p8pa, .css-1cpxqw2, .css-1n76uvr, .css-1d2x8ny {
-        border: none !important;
-        box-shadow: none !important;
-    }
-
-    /* ⭐ METRIC TEXT FIX */
-    [data-testid="stMetricValue"], 
-    [data-testid="stMetricValue"] *, 
-    [data-testid="stMetricLabel"], 
-    [data-testid="stMetricLabel"] * {
-        color: black !important;
-        opacity: 1 !important;
-        filter: none !important;
-    }
-
-    /* ⭐ FIX TABS (US / METRIC) */
-    .stTabs [data-baseweb="tab"] {
-        background-color: #e8f0ff !important;
-        border-radius: 6px !important;
-        padding: 4px 12px !important;
-    }
-
-    .stTabs [aria-selected="true"] {
-        background-color: #d0e2ff !important;
-        color: #0047b3 !important;
-        font-weight: 700 !important;
-    }
-
-    .stTabs [data-baseweb="tab"] * {
-        color: #0047b3 !important;
-        opacity: 1 !important;
-        filter: none !important;
-    }
-
-    /* ⭐ FINAL FIX — MAKE GENDER (Male/Female) TEXT VISIBLE */
-    div[role="radiogroup"] p,
-    div[role="radiogroup"] label,
-    div[role="radio"] p,
-    div[role="radio"] span,
-    div[role="radio"] * {
-        color: #000 !important;
-        opacity: 1 !important;
-        filter: none !important;
-    }
-
+[data-testid="stMainBlockContainer"] {max-width: 72rem; padding-top: 3rem;}
+.hero {
+    background: linear-gradient(125deg, #103733, #195c50);
+    border-radius: 1.25rem;
+    padding: clamp(1.25rem, 4vw, 3rem);
+    color: #fff;
+}
+.hero h1 {color: #fff; font-size: clamp(2rem, 5vw, 3.45rem); line-height: 1.07; margin: .5rem 0 1rem;}
+.hero p {color: #dcefeb; max-width: 42rem; margin: 0;}
+.hero .eyebrow {font-size: .8rem; font-weight: 700; letter-spacing: .15em;}
+.result-box {background: #eaf3f0; border-left: .3rem solid #126356; border-radius: .75rem; padding: 1rem 1.25rem;}
+[data-testid="stMetric"] {padding: .75rem 1rem; border: 1px solid #cbded8; border-radius: .75rem;}
+@media (max-width: 600px) {[data-testid="stMainBlockContainer"] {padding-left: 1rem; padding-right: 1rem;}}
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
+
+PAGES = ["Overview", "Heart Disease", "Diabetes", "General Illness", "BMI Calculator"]
 
 
-# Allow Python to find local modules
-sys.path.append(os.path.dirname(__file__))
+def open_page(name):
+    st.session_state["research_page"] = name
 
-# Import pages
-from heart_disease import heart_disease_page
-from diabetes import diabetes_page
-from general_disease import general_disease_page
-from test import home_page
-from bmi_calculator import bmi_calculator_page
 
-# Sidebar navigation
 with st.sidebar:
-    try:
-        image = Image.open("image/logo.png")
-        st.image(image, width=300)
-    except FileNotFoundError:
-        st.image(
-            "https://via.placeholder.com/300x150.png?text=Logo",
-            caption="Placeholder Logo",
-            width=300
-        )
+    st.subheader("Research demo")
+    selected = st.radio("Explore", PAGES, key="research_page")
+    st.divider()
+    st.caption("M.Sc. Computer Science dissertation • Built by Ankit")
+    st.markdown("[View source on GitHub](https://github.com/Ankitthakur2025/-Explainable-AI-for-Healthcare-User-Interface)")
 
-    selected = option_menu(
-        "Explainable AI System",
-        ["Home", "Heart Disease", "Diabetes", "General Diseases", "BMI CALCULATOR"],
-        icons=['house', 'heart', 'activity', 'bandaid', 'clipboard-data'],
-        default_index=0
+if selected == "Overview":
+    st.markdown(
+        """
+<section class="hero">
+  <p class="eyebrow">M.SC. COMPUTER SCIENCE · RESEARCH DEMO</p>
+  <h1>Explainable AI for Healthcare</h1>
+  <p>See how sample inputs become model outputs, then explore which features influenced an individual prediction with SHAP.</p>
+</section>
+""",
+        unsafe_allow_html=True,
     )
 
-# Render correct page
-if selected == "Home":
-    home_page()
+st.info("Academic prototype, not clinically validated. Use fictional examples only. Do not enter personal health information or use results for diagnosis or treatment.")
+
+if selected == "Overview":
+    st.subheader("Explore the demo")
+    cards = (
+        ("Heart Disease", "Run a sample through the heart model and inspect the SHAP waterfall."),
+        ("Diabetes", "Explore the diabetes classifier and its feature contributions."),
+        ("General Illness", "See how a fictional symptom set maps to a dataset label."),
+        ("BMI Calculator", "Compare the metric and US unit calculators."),
+    )
+    for start in (0, 2):
+        for column, (title, description) in zip(st.columns(2), cards[start:start + 2]):
+            with column, st.container(border=True):
+                st.markdown(f"#### {title}")
+                st.write(description)
+                st.button(
+                    f"Open {title}",
+                    type="primary" if title == "Heart Disease" else "secondary",
+                    on_click=open_page,
+                    args=(title,),
+                )
+    st.subheader("About the research")
+    st.write(
+        "I compared 10 classifiers in my M.Sc. Computer Science dissertation at "
+        "Dayalbagh Educational Institute and built this Streamlit interface to "
+        "explore model outputs and explanations. SHAP describes the model's behavior, "
+        "not medical causation."
+    )
+    st.caption("Built by Ankit · Python, Streamlit and SHAP")
 elif selected == "Heart Disease":
+    from heart_disease import heart_disease_page
+
     heart_disease_page()
 elif selected == "Diabetes":
+    from diabetes import diabetes_page
+
     diabetes_page()
-elif selected == "General Diseases":
+elif selected == "General Illness":
+    from general_disease import general_disease_page
+
     general_disease_page()
-elif selected == "BMI CALCULATOR":
+else:
+    from bmi_calculator import bmi_calculator_page
+
     bmi_calculator_page()

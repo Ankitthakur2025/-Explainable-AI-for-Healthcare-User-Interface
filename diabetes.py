@@ -1,67 +1,28 @@
-
 import os
 import pickle
-import warnings
+from pathlib import Path
 import numpy as np
 import pandas as pd
-import shap
 import matplotlib.pyplot as plt
-from PIL import Image
 import streamlit as st
 
-from xgboost import XGBClassifier
-from catboost import CatBoostClassifier
 
-warnings.filterwarnings("ignore")
 
 # ---------------- CONFIG (change these to your paths) ----------------
-MODEL_PATH = r"models/best_diabetes_model.pkl"
+ROOT = Path(__file__).parent
+MODEL_PATH = ROOT / "models" / "best_diabetes_model.pkl"
 # If available, set the CSV used for training so SHAP can use a representative background
-TRAINING_DATA_PATH = r"diabetes_prediction_dataset.csv"
+TRAINING_DATA_PATH = ROOT / "diabetes_prediction_dataset.csv"
 
 @st.cache_resource
 def load_model(path):
     with open(path, "rb") as f:
         return pickle.load(f)
 
-try:
-    diabetes_model = load_model(MODEL_PATH)
-except Exception as e:
-    st.warning(f"Could not load model at {MODEL_PATH}. Using dummy fallback. Error: {e}")
-    class DummyModel:
-        def predict(self, X): 
-            # expects dataframe
-            try:
-                g = float(X.iloc[0].get('blood_glucose_level', 120))
-            except Exception:
-                g = 120.0
-            return np.array([1 if g > 140 else 0])
-        def predict_proba(self, X):
-            try:
-                g = float(X.iloc[0].get('blood_glucose_level', 120))
-            except Exception:
-                g = 120.0
-            if g > 140: return np.array([[0.05, 0.95]])
-            elif g < 100: return np.array([[0.95, 0.05]])
-            else: return np.array([[0.6, 0.4]])
-    diabetes_model = DummyModel()
-
-# If the loaded object is a pipeline, extract classifier & preprocessor
-if hasattr(diabetes_model, "named_steps"):
-    try:
-        classifier = diabetes_model.named_steps.get("classifier", diabetes_model)
-    except Exception:
-        classifier = diabetes_model
-    try:
-        preprocessor = diabetes_model.named_steps.get("preprocessor", None)
-    except Exception:
-        preprocessor = None
-else:
-    classifier = diabetes_model
-    preprocessor = None
-
 # ---------- helper: build a SHAP background dataset (tries training csv then synthetic) ----------
-def build_shap_background(preprocessor, train_csv_path=None, n_samples=200):
+@st.cache_data
+def build_shap_background(_preprocessor, train_csv_path=None, n_samples=200):
+    preprocessor = _preprocessor
     # 1) try load provided training CSV (best)
     if train_csv_path and os.path.exists(train_csv_path):
         try:
@@ -116,8 +77,6 @@ def build_shap_background(preprocessor, train_csv_path=None, n_samples=200):
     else:
         return bg
 
-# build once
-SHAP_BACKGROUND = build_shap_background(preprocessor, TRAINING_DATA_PATH, n_samples=200)
 
 # ---------- small ui helper ----------
 def create_donut(percentage, label, is_disease):
@@ -126,21 +85,19 @@ def create_donut(percentage, label, is_disease):
     ax.pie([percentage, 100-percentage], colors=[color_primary, '#333333'], startangle=90, wedgeprops=dict(width=0.3))
     ax.text(0, 0, f"{percentage:.1f}%", ha='center', va='center', fontsize=16, color=color_primary, fontweight='bold')
     ax.set_title(label, color='white', fontsize=12, pad=-5)
-    fig.patch.set_facecolor("#0E1117")
+    fig.patch.set_facecolor("#103733")
     return fig
 
 # --------------------- MAIN PAGE ---------------------
 def diabetes_page():
     # Do not call st.set_page_config here if main_app already set it
-    model_type = type(classifier).__name__
-    st.markdown("<h1 style='margin-bottom:0;'>Diabetes Prediction System</h1>", unsafe_allow_html=True)
-
-    st.markdown("<hr style='border: 2px solid #00FFFF; border-radius: 5px;'>", unsafe_allow_html=True)
+    st.title("Diabetes model")
+    st.caption("Explore model scores and feature contributions using fictional inputs.")
 
     # Inputs
-    c1, c2, c3 = st.columns(3)
+    c1, c2 = st.columns(2)
     with c1:
-        gender = st.selectbox("Gender", ["Select","Male","Female","Other"])
+        gender = st.selectbox("Gender", ["Select","Male","Female","Other"], index=2)
         heart_disease = st.selectbox("Heart Disease (History)", [0,1])
         HbA1c_level = st.number_input("HbA1c Level (%)", 3.0, 15.0, 5.5, step=0.1)
         hypertension = st.selectbox("Hypertension (High BP)", [0,1])
@@ -149,19 +106,23 @@ def diabetes_page():
         smoking_history = st.selectbox("Smoking History", ['never','former','current','not current','ever','No Info'])
         blood_glucose_level = st.number_input("Blood Glucose Level (mg/dL)", 50, 400, 120)
         bmi = st.number_input("Body Mass Index (BMI)", 10.0, 70.0, 25.0, step=0.1)
-    with c3:
-        try:
-            st.image(r"image/diabetes.png", width=250)
-        except Exception:
-            st.image("https://via.placeholder.com/250x150.png?text=Diabetes+Care", width=250)
-
     st.markdown("---")
 
     # Button
-    if st.button("Analyze Diabetes Risk"):
+    if st.button("Analyze Diabetes Risk", type="primary"):
         if gender == "Select":
             st.error("Please select a valid gender.")
             return
+
+        try:
+            diabetes_model = load_model(MODEL_PATH)
+        except Exception:
+            st.error("The trained diabetes model could not load. No output was generated.")
+            return
+        steps = getattr(diabetes_model, "named_steps", {})
+        classifier = steps.get("classifier", diabetes_model)
+        preprocessor = steps.get("preprocessor")
+
 
         # Build raw input df (strings for categorical)
         input_df = pd.DataFrame([{
@@ -180,7 +141,7 @@ def diabetes_page():
             pred = diabetes_model.predict(input_df)[0]
             proba = diabetes_model.predict_proba(input_df)[0]
         except Exception as e:
-            st.error(f"Prediction failed: {e}")
+            st.error("The trained model could not process this example.")
             return
 
         # Results display
@@ -193,17 +154,23 @@ def diabetes_page():
             label = "Diabetes" if is_d else "No Diabetes"
             fig = create_donut(val, label, is_d)
             st.pyplot(fig)
+            plt.close(fig)
         with mcol:
-            st.metric("No Diabetes Probability", f"{proba[0]*100:.2f}%")
-            st.metric("Diabetes Probability", f"{proba[1]*100:.2f}%")
+            st.metric("Model score · Class 0", f"{proba[0]*100:.2f}%")
+            st.metric("Model score · Class 1", f"{proba[1]*100:.2f}%")
             if int(pred) == 1:
-                st.error("The model predicts that the person **is diabetic**.")
+                st.write("The model selected the positive dataset class.")
             else:
-                st.success("The model predicts that the person **is not diabetic**.")
+                st.write("The model selected the negative dataset class.")
 
         # ========= SHAP Explanation block (user requested format) =========
         st.markdown("---")
         st.subheader("Explainable AI (SHAP)")
+        import shap
+        from xgboost import XGBClassifier
+        from catboost import CatBoostClassifier
+
+        SHAP_BACKGROUND = build_shap_background(preprocessor, TRAINING_DATA_PATH, n_samples=200)
 
         try:
             # Prepare X_for_shap: must be the model's numeric input space
@@ -284,12 +251,12 @@ def diabetes_page():
             # shap_values may be either an Explanation object or a numpy array/list for shap older versions
             if hasattr(shap_values, "values"):
                 # shap.Explanation result
-                # shap_values.values shape (n_samples, n_features) for single output, or (n_samples, n_classes, n_features)
+                # shap_values.values shape (n_samples, n_features) for single output, or (n_samples, n_features, n_classes)
                 vals = shap_values.values
                 # handle multi-output (probabilities) like classic shap_tree
                 if vals.ndim == 3:
                     # multi-class -> take class 1 contribution if exists
-                    shap_array = np.array(vals[0,1,:]).reshape(1, -1)
+                    shap_array = np.array(vals[0, :, 1]).reshape(1, -1)
                     base_val = shap_values.base_values[0][1] if isinstance(shap_values.base_values, (list, np.ndarray)) and np.array(shap_values.base_values).ndim>1 else shap_values.base_values
                 else:
                     shap_array = np.array(vals[0]).reshape(1, -1)
@@ -300,7 +267,8 @@ def diabetes_page():
                     shap_array = np.array(shap_values[1]).reshape(1, -1)
                     base_val = explainer.expected_value[1] if isinstance(explainer.expected_value, (list, np.ndarray)) else explainer.expected_value
                 else:
-                    shap_array = np.array(shap_values).reshape(1, -1)
+                    vals = np.asarray(shap_values)
+                    shap_array = (vals[0, :, 1] if vals.ndim == 3 else vals[0]).reshape(1, -1)
                     base_val = explainer.expected_value
 
             # prepare safe values limited to number of features of X_for_shap
@@ -350,10 +318,11 @@ def diabetes_page():
                 ax2.barh(shap_df_plot['Feature'], shap_df_plot['SHAP Value'], color=colors)
                 ax2.invert_yaxis()
                 st.pyplot(fig2)
-            plt.clf()
+                plt.close(fig2)
+            plt.close(fig)
 
             # --- NEW HORIZONTAL BAR: Disease vs No Disease features ---
-            st.markdown("<h3 style='color:#FFD700;'>Top Factors Affecting Disease vs No Disease</h3>", unsafe_allow_html=True)
+            st.subheader("Top factors for the model output")
             shap_df = pd.DataFrame({
                 'Feature': shap_explanation.feature_names,
                 'Importance': np.abs(shap_explanation.values),
@@ -373,12 +342,12 @@ def diabetes_page():
             ax.set_title("Most Influential Features for Disease vs No Disease", fontsize=14, color='#FFD700', fontweight='bold')
             ax.legend(facecolor='#0E1117', labelcolor='white')
             ax.set_facecolor("#0E1117")
-            fig.patch.set_facecolor("#0E1117")
+            fig.patch.set_facecolor("#103733")
             ax.tick_params(colors='white', labelsize=10)
             for spine in ax.spines.values():
                 spine.set_color('#FFD700')
             st.pyplot(fig)
-            plt.clf()
+            plt.close()
 
             # --- Text Summary (exactly as you requested, adapted for diabetes) ---
             st.subheader("How Features Influence the Prediction")
@@ -409,20 +378,10 @@ def diabetes_page():
                     st.write(f"- **{row['Feature']}** (Value: `{row['Feature Value']}`): This factor pushed the prediction away from disease.")
 
         except Exception as e:
-            st.error(f"An error occurred during SHAP visualization. Error: {e}")
+            st.warning("The SHAP explanation was unavailable for this example.")
 
         # BMI Insight
         st.markdown("---")
-        st.subheader("⚖️ Health Insight: BMI Status")
-        if bmi < 18.5:
-            st.info("Underweight — consider consulting a nutritionist.")
-        elif bmi < 25:
-            st.success("Normal weight — great job!")
-        elif bmi < 30:
-            st.warning("Overweight — regular exercise recommended.")
-        else:
-            st.error("Obese — lifestyle modification advised.")
 
-# Run page directly
 if __name__ == "__main__":
     diabetes_page()

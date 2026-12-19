@@ -1,70 +1,16 @@
 import pickle
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
-from PIL import Image
-import shap
 import matplotlib.pyplot as plt
 import numpy as np
-import streamlit.components.v1 as components
-st.markdown("""
-<style>
-
-/* FIX OPACITY ISSUE (Streamlit reduces metric opacity) */
-[data-testid="stMetricValue"] > div,
-[data-testid="stMetricLabel"] > div,
-[data-testid="stMetricValue"] span,
-[data-testid="stMetricLabel"] span {
-    color: black !important;
-    opacity: 1 !important;          /* <— THIS IS THE REAL FIX */
-}
-
-</style>
-""", unsafe_allow_html=True)
-st.markdown("""
-<style>
-
-/* REMOVE brightness, opacity, blur from metric container */
-div[data-testid="metric-container"] {
-    filter: none !important;
-    opacity: 1 !important;
-}
-
-/* Also fix parent blocks (important!) */
-div[data-testid="metric-container"] * {
-    filter: none !important;
-    opacity: 1 !important;
-    color: black !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
 
 
-
-
-# --- Load model ---
-try:
-    heart_disease_model = pickle.load(open(r"models/heart_model.pkl", "rb"))
-except FileNotFoundError:
-    st.error("Model file not found. Please check the path and ensure the model is available.")
-    # Dummy fallback model
-    class DummyModel:
-        def predict(self, df):
-            if 'age' in df.columns and df['age'].iloc[0] > 55 and df['thalach'].iloc[0] < 120:
-                return [1]
-            return [0]
-
-        def predict_proba(self, df):
-            if 'age' in df.columns and df['age'].iloc[0] > 55 and df['thalach'].iloc[0] < 120:
-                return np.array([[0.25, 0.75]])
-            return np.array([[0.85, 0.15]])
-    heart_disease_model = DummyModel()
-
-
-# --- Helper for SHAP display ---
-def st_shap(plot, height=None):
-    shap_html = f"<head>{shap.getjs()}</head><body>{plot.html()}</body>"
-    components.html(shap_html, height=height)
+@st.cache_resource
+def load_heart_model():
+    with (Path(__file__).parent / "models" / "heart_model.pkl").open("rb") as file:
+        return pickle.load(file)
 
 
 # --- Donut Chart ---
@@ -94,11 +40,12 @@ def create_donut_chart(percentage, label, has_disease=False):
 
 # --- Main Page ---
 def heart_disease_page():
-    st.header("Heart Disease Prediction")
+    st.title("Heart disease model")
+    st.caption("Start with the fictional values below, then inspect the model output and SHAP explanation.")
 
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3 = st.columns(3)
     with col1: age = st.number_input("Age", 1, 120, 50)
-    with col2: sex = st.selectbox("Sex", ["Select", "Male", "Female"])
+    with col2: sex = st.selectbox("Sex", ["Select", "Male", "Female"], index=1)
     with col3: cp = st.number_input("Chest Pain Type (0-3)", 0, 3)
     with col1: trestbps = st.number_input("Resting BP", 80, 220)
     with col2: chol = st.number_input("Cholesterol (mg/dl)", 100, 600)
@@ -111,13 +58,7 @@ def heart_disease_page():
     with col3: ca = st.number_input("Major Vessels (0-3)", 0, 3)
     with col1: thal = st.number_input("Thalassemia (1,2,3)", 1, 3)
 
-    with col4:
-        try:
-            st.image(Image.open(r"image/heart.jpg"), width=300)
-        except:
-            st.image("https://via.placeholder.com/300x150.png?text=Heart", width=300)
-
-    if st.button("Analyze Heart Health"):
+    if st.button("Analyze Heart Health", type="primary"):
         try:
             if sex == "Select":
                 st.error("Please select a valid gender.")
@@ -129,6 +70,11 @@ def heart_disease_page():
                                     columns=['age','sex','cp','trestbps','chol','fbs','restecg',
                                              'thalach','exang','oldpeak','slope','ca','thal'])
 
+            try:
+                heart_disease_model = load_heart_model()
+            except Exception:
+                st.error("The trained heart model could not load. No output was generated.")
+                return
             prediction = heart_disease_model.predict(input_df)[0]
             proba = heart_disease_model.predict_proba(input_df)[0]
 
@@ -140,34 +86,31 @@ def heart_disease_page():
                 else:
                     donut = create_donut_chart(proba[0]*100, "No Heart Disease", False)
                 st.pyplot(donut)
-                plt.clf()
+                plt.close()
                 
 
             with col_metrics:
-                st.metric("No Disease Probability", f"{proba[0]*100:.2f}%")
-                st.metric("Disease Probability", f"{proba[1]*100:.2f}%")
+                st.metric("Model score · Class 0", f"{proba[0]*100:.2f}%")
+                st.metric("Model score · Class 1", f"{proba[1]*100:.2f}%")
 
             st.markdown("---")
             st.subheader("Explainable AI (SHAP) Visualization")
 
             # --- SHAP Explanation ---
+            import shap
+
             explainer = shap.TreeExplainer(heart_disease_model)
             shap_values = explainer.shap_values(input_df)
 
+            # SHAP >=0.45 returns one trailing axis per output for multi-output models.
+            positive_index = list(heart_disease_model.classes_).index(1)
             if isinstance(shap_values, list):
-                shap_array = np.array(shap_values[1]).reshape(1, -1)
-                expected_value = explainer.expected_value[1]
+                safe_values = np.asarray(shap_values[positive_index])[0]
             else:
-                shap_array = np.array(shap_values).reshape(1, -1)
-                expected_value = explainer.expected_value
-
-            num_features = len(input_df.columns)
-            safe_values = shap_array.flatten()[:num_features]
-
-            if isinstance(expected_value, (list, np.ndarray)):
-                base_value = expected_value[1] if len(np.atleast_1d(expected_value)) > 1 else expected_value[0]
-            else:
-                base_value = float(expected_value)
+                values = np.asarray(shap_values)
+                safe_values = values[0, :, positive_index] if values.ndim == 3 else values[0]
+            base_values = np.atleast_1d(explainer.expected_value)
+            base_value = float(base_values[positive_index] if len(base_values) > 1 else base_values[0])
 
             shap_explanation = shap.Explanation(
                 values=safe_values,
@@ -183,10 +126,10 @@ def heart_disease_page():
             fig, ax = plt.subplots(figsize=(10, 6))
             shap.plots.waterfall(shap_explanation, show=False)
             st.pyplot(fig)
-            plt.clf()
+            plt.close()
 
             # --- NEW CHART: Horizontal bar chart for Disease vs No Disease features ---
-            st.markdown("<h3 style='color:#FFD700;'>Top Factors Affecting Disease vs No Disease</h3>", unsafe_allow_html=True)
+            st.subheader("Top factors for the positive class")
 
             shap_df = pd.DataFrame({
                 'Feature': shap_explanation.feature_names,
@@ -210,7 +153,7 @@ def heart_disease_page():
             for spine in ax.spines.values():
                 spine.set_color('#FFD700')
             st.pyplot(fig)
-            plt.clf()
+            plt.close()
             # --- END NEW CHART ---
 
             # --- Text Summary ---
@@ -242,7 +185,7 @@ def heart_disease_page():
                     st.write(f"- **{row['Feature']}** (Value: `{row['Feature Value']}`): This factor pushed the prediction away from disease.")
 
         except Exception as e:
-            st.error(f"An error occurred. Please ensure all inputs are valid numbers. Error: {e}")
+            st.warning("The analysis or explanation is unavailable for this example.")
 
 
 # --- Run the Page ---

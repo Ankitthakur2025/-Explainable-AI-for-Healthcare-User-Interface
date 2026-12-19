@@ -46,7 +46,8 @@ def convert_us_to_metric(feet, inches, pounds):
 def bmi_calculator_page():
     # st.set_page_config() IS REMOVED FROM HERE
     
-    st.title("BMI CALCULATOR")
+    st.title("BMI calculator")
+    st.caption("Demonstrates the calculation with adult sample inputs. BMI alone does not assess an individual’s health.")
 
     # We use session state to store the results
     if 'bmi_result' not in st.session_state:
@@ -61,8 +62,8 @@ def bmi_calculator_page():
 
         with tab1:
             # Inputs for US Units
-            age_us = st.number_input("Age", min_value=2, max_value=120, value=25, key="age_us")
-            gender_us = st.radio("Gender", ["Male", "Female"], index=0, horizontal=True, key="gender_us")
+
+
             
             st.write("Height")
             h_col1, h_col2 = st.columns(2)
@@ -73,6 +74,9 @@ def bmi_calculator_page():
 
             if st.button("Calculate BMI (US)", use_container_width=True):
                 height_cm, weight_kg = convert_us_to_metric(feet, inches, weight_lbs)
+                if height_cm <= 0 or weight_kg <= 0:
+                    st.error("Enter a height and weight greater than zero.")
+                    return
                 st.session_state.bmi_result = {
                     "height_cm": height_cm,
                     "weight_kg": weight_kg,
@@ -81,13 +85,16 @@ def bmi_calculator_page():
 
         with tab2:
             # Inputs for Metric Units
-            age_metric = st.number_input("Age", min_value=2, max_value=120, value=25, key="age_metric")
-            gender_metric = st.radio("Gender", ["Male", "Female"], index=0, horizontal=True, key="gender_metric")
+
+
             
             height_cm_metric = st.number_input("Height", min_value=0.0, value=170.0, step=0.1, help="centimeters (cm)")
             weight_kg_metric = st.number_input("Weight", min_value=0.0, value=70.0, step=0.1, help="kilograms (kg)")
 
             if st.button("Calculate BMI (Metric)", use_container_width=True):
+                if height_cm_metric <= 0 or weight_kg_metric <= 0:
+                    st.error("Enter a height and weight greater than zero.")
+                    return
                 st.session_state.bmi_result = {
                     "height_cm": height_cm_metric,
                     "weight_kg": weight_kg_metric,

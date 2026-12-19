@@ -2,117 +2,23 @@ import streamlit as st
 import numpy as np
 import pandas as pd
 import pickle
-import os
-import shap
+from pathlib import Path
 import matplotlib.pyplot as plt
 
-# Initialize JS for SHAP plots
-shap.initjs()
 
-# ---------------------------------------------------------
-#                 CUSTOM CSS & STYLING
-# ---------------------------------------------------------
-def local_css():
-    st.markdown("""
-        <style>
-        /* Main Headers */
-        h1 {
-            color: #00FFFF; 
-            font-family: 'Helvetica Neue', sans-serif;
-            font-weight: 700;
-            text-shadow: 0px 0px 10px rgba(0, 255, 255, 0.3);
-        }
-        h3 {
-            color: #E0E0E0;
-        }
-
-        /* FIX: Metric card visibility */
-        div[data-testid="stMetric"] {
-            background-color: #FFFFFF !important;      /* FIX BLACK BOX */
-            padding: 20px !important;
-            border-radius: 12px !important;
-            text-align: center !important;
-            box-shadow: 0px 4px 10px rgba(0,255,255,0.2);
-            color: #000 !important;
-        }
-
-        div[data-testid="stMetricValue"] {
-            color: #000000 !important;                 /* FIX TEXT */
-            font-size: 2.8rem !important;
-            font-weight: 800 !important;
-        }
-
-        div[data-testid="stMetricLabel"] {
-            color: #004d39 !important;                 /* FIX LABEL */
-            font-weight: 700 !important;
-        }
-
-        /* Selectbox Styling */
-        .stSelectbox label {
-            color: #00FFFF !important;
-            font-weight: bold;
-        }
-
-        /* Analyze Button */
-        .stButton>button {
-            width: 100%;
-            background: linear-gradient(90deg, #008B8B 0%, #00FFFF 100%);
-            color: #000000;
-            font-weight: bold;
-            border: none;
-            padding: 0.8rem;
-            border-radius: 10px;
-            transition: all 0.3s ease;
-        }
-        .stButton>button:hover {
-            transform: scale(1.02);
-            box-shadow: 0px 0px 15px rgba(0, 255, 255, 0.6);
-            color: #000000;
-        }
-
-        /* Results Container — FIX BLACK BOX */
-        .result-box {
-            background-color: #FFFFFF !important;      /* FIX BLACK BOX */
-            padding: 20px;
-            border-radius: 15px;
-            border-left: 5px solid #00FFFF;
-            margin-top: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
-            color: #000 !important;
-        }
-
-        /* Fix text inside result box */
-        .result-box * {
-            color: #000 !important;
-        }
-
-        </style>
-    """, unsafe_allow_html=True)
+@st.cache_resource
+def load_pickle(filename):
+    root = Path(__file__).parent
+    for path in (root / "models" / filename, root / filename):
+        if path.is_file():
+            with path.open("rb") as file:
+                return pickle.load(file)
+    return None
 
 
 def general_disease_page():
-    # Apply CSS
-    local_css()
-
-    st.markdown(
-        "<h1 style='text-align:center;'>General Illness (common health conditions) Prediction</h1>",
-        unsafe_allow_html=True
-    )
-    st.markdown("<p style='text-align:center; color:#AAAAAA;'>Select your symptoms below to generate an AI-powered diagnosis.</p>", unsafe_allow_html=True)
-
-    # -------------------- LOAD FILES --------------------
-    # UPDATE PATHS AS NECESSARY FOR YOUR LOCAL MACHINE
-    base_path = "models/"
-    
-    def load_pickle(filename):
-        path = os.path.join(base_path, filename)
-        if os.path.exists(path):
-            return pickle.load(open(path, "rb"))
-        elif os.path.exists(filename):
-            return pickle.load(open(filename, "rb"))
-        else:
-            return None
+    st.title("General illness model")
+    st.caption("Select fictional symptoms to explore a dataset label and its model explanation.")
 
     model = load_pickle("best_model.pkl")
     label_encoder = load_pickle("label_encoder.pkl")
@@ -122,8 +28,8 @@ def general_disease_page():
     selector = load_pickle("selector.pkl")
     pca = load_pickle("pca.pkl")
 
-    if not model or not symptoms_list:
-        st.error(f"Critical files missing. Please check paths. Looking in: {base_path}")
+    if model is None or not symptoms_list:
+        st.error("The trained illness model or symptom vocabulary could not load.")
         return
 
     # -----------------------------------------------------------
@@ -182,7 +88,7 @@ def general_disease_page():
     # ==========================================================
     #                   PREDICTION + XAI
     # ==========================================================
-    if st.button("Analyze Health Condition"):
+    if st.button("Analyze Health Condition", type="primary"):
 
         if all(s == "None" for s in selected):
             st.error("⚠️ Please select at least one symptom to analyze.")
@@ -210,22 +116,17 @@ def general_disease_page():
                 pred_label = f"Class {pred_raw}"
 
             # ------------------- RESULT DISPLAY -------------------
-            st.markdown(f"""
-            <div class="result-box">
-                <h2 style="margin-top:0; color:#FFFFFF;">🧬 Diagnosis Result</h2>
-                <h3 style="color:#00FFFF;">{pred_label}</h3>
-            </div>
-            """, unsafe_allow_html=True)
-            
-            c1, c2, c3 = st.columns([1,1,1])
-            with c2:
-                st.metric("Confidence Score", f"{np.max(proba)*100:.1f}%")
+            st.subheader("Model output")
+            st.write(str(pred_label))
+            if is_multiclass:
+                st.metric("Highest model score", f"{np.max(proba)*100:.1f}%")
 
             st.write("---")
             st.subheader("Why did the AI make this prediction?")
-            st.caption("The charts below show which symptoms contributed most to this diagnosis.")
+            st.caption("The charts below show which features influenced this model output.")
 
-            with st.spinner("Running Explainable AI (SHAP)..."):
+            with st.spinner("Computing the model explanation…"):
+                import shap
                 # ==================================================
                 #              ROBUST SHAP LOGIC
                 # ==================================================
@@ -318,7 +219,7 @@ def general_disease_page():
                             st.warning("Standard plot unavailable, switching to bar view.")
                             shap.plots.bar(explanation, show=False, max_display=10)
                             st.pyplot(fig)
-                        plt.clf()
+                        plt.close()
 
                     with col_p2:
                         st.markdown("##### Top Factors Affecting Disease")
@@ -344,7 +245,7 @@ def general_disease_page():
                         ax.spines['left'].set_color('white')
                         
                         st.pyplot(fig)
-                        plt.clf()
+                        plt.close()
 
                     st.write("---")
                     st.markdown("##### Visual Impact Analysis (Force Plot)")
@@ -355,7 +256,7 @@ def general_disease_page():
                         # Styling force plot bg
                         fig_force.patch.set_facecolor("#EDEFF3")
                         st.pyplot(fig_force)
-                        plt.clf()
+                        plt.close()
                     except Exception as e:
                         st.warning(f"Force plot unavailable: {e}")
 
