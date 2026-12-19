@@ -1,0 +1,119 @@
+"""Shared interface for the research app's interactive demos."""
+from html import escape
+from math import isclose, isfinite
+from pathlib import Path
+import pickle
+
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent
+
+
+@st.cache_resource
+def model_asset(name):
+    # Load only the demo's bundled, trusted model files.
+    with (ROOT / "models" / name).open("rb") as file:
+        return pickle.load(file)
+
+
+def intro(number, title, description):
+    st.html(f"""
+<section class="tool-intro">
+  <span class="section-kicker">INTERACTIVE LAB · {escape(number)}</span>
+  <h1>{escape(title)}</h1>
+  <p>{escape(description)}</p>
+</section>
+""")
+
+
+def result(title, description, metrics):
+    st.html(f'<div class="output-heading"><span class="section-kicker">02 · OUTPUT</span><h2>{escape(title)}</h2><p>{escape(description)}</p></div>')
+    for col, (label, value) in zip(st.columns(len(metrics)), metrics):
+        col.metric(label, value)
+
+
+@st.cache_resource
+def tree_explainer(name, pipeline=False):
+    import shap
+
+    model = model_asset(name)
+    if pipeline:
+        model = model.named_steps["classifier"]
+    return shap.TreeExplainer(model)
+
+
+def explain(explainer, sample, names, output_index=None):
+    import numpy as np
+
+    raw = explainer.shap_values(sample)
+    base = np.atleast_1d(explainer.expected_value).reshape(-1)
+    if isinstance(raw, list):  # Older SHAP output: one array per class.
+        if output_index is None:
+            raise ValueError("A multi-output model requires an explicit class")
+        vector = np.asarray(raw[output_index])[0]
+    else:
+        values = np.asarray(raw)
+        if values.ndim == 3 and output_index is not None:
+            vector = values[0, :, output_index]
+        elif values.ndim == 2:
+            vector = values[0]
+        else:
+            raise ValueError("Unexpected SHAP output dimensions")
+    baseline = float(base[output_index] if base.size > 1 and output_index is not None else base[0])
+    vector = np.asarray(vector, dtype=float).reshape(-1)
+    if len(names) != len(vector) or not np.isfinite(vector).all() or not isfinite(baseline):
+        raise ValueError("Explanation could not be aligned to model features")
+    return baseline, list(zip(names, map(float, vector)))
+
+
+def waterfall(baseline, contributions, expected=None):
+    # Keep the largest contributions; roll the rest into one bar without changing the sum.
+    ranked = sorted(contributions, key=lambda item: abs(item[1]), reverse=True)
+    visible = ranked[:8]
+    if len(ranked) > 8:
+        visible.append((f"{len(ranked) - 8} other features", sum(value for _, value in ranked[8:])))
+    spans = []
+    point = baseline
+    for feature, delta in visible:
+        spans.append((feature, delta, point, point + delta))
+        point += delta
+    if expected is not None and not isclose(point, expected, rel_tol=1e-4, abs_tol=1e-5):
+        raise ValueError("SHAP contributions did not reconcile with the explained output")
+    lo = min([baseline] + [min(a, b) for _, _, a, b in spans])
+    hi = max([baseline] + [max(a, b) for _, _, a, b in spans])
+    width = max(hi - lo, 1e-8)
+    def position(value):
+        return 5 + 90 * (value - lo) / width
+    rows = []
+    for feature, delta, start, end in spans:
+        left = min(position(start), position(end))
+        bar = abs(position(end) - position(start))
+        direction = "raises" if delta > 0 else "lowers" if delta < 0 else "neutral"
+        signed = f"{delta:+.3f}" if delta != 0 else "0.000"
+        rows.append(
+            f'<tr><th scope="row">{escape(feature)}</th><td class="wf-track">'
+            f'<span aria-hidden="true" class="wf-bar {direction}" style="left:{left:.3f}%;width:{bar:.3f}%"></span></td>'
+            f'<td class="wf-delta {direction}">{signed}</td></tr>'
+        )
+    return point, "".join(rows)
+
+
+def show_explanation(baseline, contributions, target, scale, expected=None):
+    final, rows = waterfall(baseline, contributions, expected)
+    st.html(f"""
+<section class="shap-report" aria-labelledby="shap-title">
+  <span class="section-kicker">03 · MODEL EXPLANATION</span>
+  <h2 id="shap-title">Explainable AI (SHAP) Visualization</h2>
+  <p>Explaining <strong>{escape(target)}</strong> · {escape(scale)}.
+     Each bar starts where the previous one ended. Its signed value shows how much that feature moved this example’s model output.</p>
+  <div class="shap-summary">
+    <div><span>Baseline</span><strong>{baseline:.3f}</strong></div>
+    <div><span>Explained output</span><strong>{final:.3f}</strong></div>
+  </div>
+  <table class="wf-table">
+    <thead><tr><th scope="col">Feature</th><th scope="col">Cumulative path</th><th scope="col">Change</th></tr></thead>
+    <tbody>{rows}</tbody>
+  </table>
+  <p class="wf-legend"><span class="raises">+ Raises output</span><span class="lowers">− Lowers output</span><span>Model behavior, not medical causation.</span></p>
+</section>
+""")

@@ -32,8 +32,8 @@ if selected == "Overview":
     <section class="research-hero" aria-labelledby="hero-heading">
       <div class="hero-copy">
         <div class="eyebrow"><span></span> M.SC. DISSERTATION PROJECT</div>
-        <h1 id="hero-heading">See what drives a model’s prediction.</h1>
-        <p>Explore how a healthcare model turns fictional inputs into a result, then use SHAP to see what moved the output up or down.</p>
+        <h1 id="hero-heading">Explainable AI for Healthcare</h1>
+        <p>Run a fictional example, then see what drove the model’s prediction with an interactive SHAP explanation.</p>
         <div class="hero-tags"><span>Python</span><span>Streamlit</span><span>SHAP</span></div>
       </div>
       <figure class="feature-preview">

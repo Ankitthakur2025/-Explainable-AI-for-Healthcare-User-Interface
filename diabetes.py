@@ -1,370 +1,63 @@
-import os
-import pickle
-from pathlib import Path
+import logging
+
 import streamlit as st
 
+from demo_ui import explain, intro, model_asset, result, show_explanation, tree_explainer
+
+MODEL = "best_diabetes_model.pkl"
+LOG = logging.getLogger(__name__)
+LABELS = {
+    "gender": "Gender", "age": "Age", "hypertension": "Hypertension history",
+    "heart_disease": "Heart disease history", "smoking_history": "Smoking history", "bmi": "BMI",
+    "HbA1c_level": "HbA1c", "blood_glucose_level": "Blood glucose",
+}
 
 
-# ---------------- CONFIG (change these to your paths) ----------------
-ROOT = Path(__file__).parent
-MODEL_PATH = ROOT / "models" / "best_diabetes_model.pkl"
-# If available, set the CSV used for training so SHAP can use a representative background
-TRAINING_DATA_PATH = ROOT / "diabetes_prediction_dataset.csv"
-
-@st.cache_resource
-def load_model(path):
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
-# ---------- helper: build a SHAP background dataset (tries training csv then synthetic) ----------
-@st.cache_data
-def build_shap_background(_preprocessor, train_csv_path=None, n_samples=200):
-    import numpy as np
-    import pandas as pd
-
-    preprocessor = _preprocessor
-    # 1) try load provided training CSV (best)
-    if train_csv_path and os.path.exists(train_csv_path):
-        try:
-            df = pd.read_csv(train_csv_path)
-            df = df.dropna()
-            if df.shape[0] == 0:
-                raise ValueError("Training CSV had zero usable rows")
-            df_sample = df.sample(min(n_samples, len(df)), random_state=42).reset_index(drop=True)
-            # If preprocessor exists, try to transform background to model input space
-            if preprocessor is not None:
-                try:
-                    X_bg = preprocessor.transform(df_sample)
-                    # get output feature names if available (sklearn >=1.0)
-                    try:
-                        cols = preprocessor.get_feature_names_out()
-                    except Exception:
-                        cols = [f"f{i}" for i in range(X_bg.shape[1])]
-                    return pd.DataFrame(X_bg, columns=cols)
-                except Exception:
-                    # transformation failed — fall back to raw df_sample
-                    return df_sample.reset_index(drop=True)
-            else:
-                return df_sample.reset_index(drop=True)
-        except Exception:
-            pass
-
-    # 2) synthetic fallback background (small, plausible)
-    rng = np.random.RandomState(42)
-    n = min(100, n_samples)
-    genders = ['Male', 'Female', 'Other']
-    smokes = ['never', 'former', 'current', 'not current', 'ever', 'No Info']
-    bg = pd.DataFrame({
-        'gender': rng.choice(genders, size=n),
-        'age': rng.randint(20, 70, size=n),
-        'hypertension': rng.choice([0,1], size=n, p=[0.8,0.2]),
-        'heart_disease': rng.choice([0,1], size=n, p=[0.9,0.1]),
-        'smoking_history': rng.choice(smokes, size=n),
-        'bmi': np.clip(rng.normal(26,4,size=n), 15, 50),
-        'HbA1c_level': np.clip(rng.normal(5.8,1.2,size=n), 3, 15),
-        'blood_glucose_level': np.clip(rng.normal(110,35,size=n), 50, 400)
-    })
-    if preprocessor is not None:
-        try:
-            X_bg = preprocessor.transform(bg)
-            try:
-                cols = preprocessor.get_feature_names_out()
-            except Exception:
-                cols = [f"f{i}" for i in range(X_bg.shape[1])]
-            return pd.DataFrame(X_bg, columns=cols)
-        except Exception:
-            return bg
-    else:
-        return bg
-
-
-# --------------------- MAIN PAGE ---------------------
 def diabetes_page():
-    # Do not call st.set_page_config here if main_app already set it
-    st.title("Diabetes model")
-    st.caption("Explore model scores and feature contributions using fictional inputs. The first analysis may take longer while the model loads.")
+    intro("02", "Diabetes model", "Use the fictional preset to compare the two model scores and see which features moved the output.")
+    with st.form("diabetes_sample", border=True):
+        st.subheader("01 · Sample inputs")
+        a, b = st.columns(2)
+        gender = a.selectbox("Gender in this dataset", ["Female", "Male", "Other"])
+        age = b.number_input("Age (years)", 1, 120, 30)
+        hypertension = a.selectbox("Hypertension history", ["No", "Yes"])
+        heart = b.selectbox("Heart disease history", ["No", "Yes"])
+        smoking = a.selectbox("Smoking history", ["never", "former", "current", "not current", "ever", "No Info"])
+        bmi = b.number_input("Body mass index (kg/m²)", 10.0, 70.0, 25.0, step=0.1)
+        hba1c = a.number_input("HbA1c (%)", 3.0, 15.0, 5.5, step=0.1)
+        glucose = b.number_input("Blood glucose (mg/dL)", 50, 400, 120)
+        run = st.form_submit_button("Analyze Diabetes Risk", type="primary")
 
-    # Inputs
-    c1, c2 = st.columns(2)
-    with c1:
-        gender = st.selectbox("Gender", ["Select","Male","Female","Other"], index=2)
-        heart_disease = st.selectbox("Heart Disease (History)", [0,1])
-        HbA1c_level = st.number_input("HbA1c Level (%)", 3.0, 15.0, 5.5, step=0.1)
-        hypertension = st.selectbox("Hypertension (High BP)", [0,1])
-    with c2:
-        age = st.number_input("Age", 1, 120, 30)
-        smoking_history = st.selectbox("Smoking History", ['never','former','current','not current','ever','No Info'])
-        blood_glucose_level = st.number_input("Blood Glucose Level (mg/dL)", 50, 400, 120)
-        bmi = st.number_input("Body Mass Index (BMI)", 10.0, 70.0, 25.0, step=0.1)
-    st.markdown("---")
-
-    # Button
-    if st.button("Analyze Diabetes Risk", type="primary"):
-        if gender == "Select":
-            st.error("Please select a valid gender.")
-            return
-
+    if not run:
+        return
+    with st.spinner("Running the research model…"):
         try:
-            diabetes_model = load_model(MODEL_PATH)
+            import pandas as pd
+
+            sample = pd.DataFrame([{
+                "gender": gender, "age": float(age), "hypertension": int(hypertension == "Yes"),
+                "heart_disease": int(heart == "Yes"), "smoking_history": smoking, "bmi": float(bmi),
+                "HbA1c_level": float(hba1c), "blood_glucose_level": float(glucose),
+            }])
+            model = model_asset(MODEL)
+            scores = model.predict_proba(sample)[0]
+            negative, positive = list(model.classes_).index(0), list(model.classes_).index(1)
         except Exception:
-            st.error("The trained diabetes model could not load. No output was generated.")
+            LOG.exception("Diabetes sample prediction failed")
+            st.error("The trained model could not run this example. No score was generated.")
             return
-        steps = getattr(diabetes_model, "named_steps", {})
-        classifier = steps.get("classifier", diabetes_model)
-        preprocessor = steps.get("preprocessor")
-
-
-        import pandas as pd
-        import numpy as np
-
-        # Build raw input df (strings for categorical)
-        input_df = pd.DataFrame([{
-            'gender': gender,
-            'age': float(age),
-            'hypertension': int(hypertension),
-            'heart_disease': int(heart_disease),
-            'smoking_history': smoking_history,
-            'bmi': float(bmi),
-            'HbA1c_level': float(HbA1c_level),
-            'blood_glucose_level': float(blood_glucose_level)
-        }])
-
-        # Predict using pipeline or raw model (pipeline will handle encoding)
+    result("Diabetes model scores", "Class scores for this fictional example. These are not clinical risks.",
+           [("Class 0 · negative", f"{scores[negative]:.2%}"), ("Class 1 · positive", f"{scores[positive]:.2%}")])
+    with st.spinner("Calculating feature contributions…"):
         try:
-            pred = diabetes_model.predict(input_df)[0]
-            proba = diabetes_model.predict_proba(input_df)[0]
-        except Exception as e:
-            st.error("The trained model could not process this example.")
-            return
-
-        # Results display
-        
-        st.subheader("Model result")
-        st.caption("These are model scores for this example, not a clinical assessment.")
-        negative, positive = st.columns(2)
-        negative.metric("Model score · Class 0", f"{proba[0]*100:.2f}%")
-        positive.metric("Model score · Class 1", f"{proba[1]*100:.2f}%")
-
-        st.divider()
-        st.subheader("Explainable AI (SHAP)")
-        st.caption("Each bar shows how a feature changed the model’s output relative to its baseline.")
-        import matplotlib.pyplot as plt
-        import shap
-        from xgboost import XGBClassifier
-        from catboost import CatBoostClassifier
-
-        SHAP_BACKGROUND = build_shap_background(preprocessor, TRAINING_DATA_PATH, n_samples=200)
-
-        try:
-            # Prepare X_for_shap: must be the model's numeric input space
-            if preprocessor is not None:
-                try:
-                    X_trans = preprocessor.transform(input_df)
-                    # get feature names
-                    try:
-                        feat_names = preprocessor.get_feature_names_out()
-                    except Exception:
-                        feat_names = [f"f{i}" for i in range(X_trans.shape[1])]
-                    X_for_shap = pd.DataFrame(X_trans, columns=feat_names)
-                    # Prepare background in transformed space if possible
-                    X_bg = None
-                    if SHAP_BACKGROUND is not None:
-                        try:
-                            if isinstance(SHAP_BACKGROUND, pd.DataFrame) and SHAP_BACKGROUND.shape[1] == X_for_shap.shape[1]:
-                                X_bg = SHAP_BACKGROUND
-                            else:
-                                # try to transform raw SHAP_BACKGROUND (if it was raw df)
-                                if hasattr(SHAP_BACKGROUND, 'columns') and set(['gender','age']).issubset(set(SHAP_BACKGROUND.columns)):
-                                    bg_trans = preprocessor.transform(SHAP_BACKGROUND)
-                                    try:
-                                        bg_cols = preprocessor.get_feature_names_out()
-                                    except Exception:
-                                        bg_cols = [f"f{i}" for i in range(bg_trans.shape[1])]
-                                    X_bg = pd.DataFrame(bg_trans, columns=bg_cols)
-                        except Exception:
-                            X_bg = None
-                except Exception as e:
-                    # if preprocessing transform fails, try to use input_df raw (may still work for catboost)
-                    X_for_shap = input_df.copy()
-                    X_bg = SHAP_BACKGROUND
-            else:
-                X_for_shap = input_df.copy()
-                X_bg = SHAP_BACKGROUND
-
-            # Run TreeExplainer / Explainer with fallbacks
-            shap_values = None
-            used_method = None
-
-            # If classifier is CatBoostClassifier, TreeExplainer often accepts raw DataFrame with categorical strings
-            if isinstance(classifier, CatBoostClassifier):
-                explainer = shap.TreeExplainer(classifier)
-                shap_values = explainer.shap_values(X_for_shap)
-                used_method = "TreeExplainer (CatBoost)"
-            else:
-                # For trees (XGBoost) prefer tree_path_dependent with background
-                if isinstance(classifier, XGBClassifier):
-                    try:
-                        if X_bg is not None:
-                            explainer = shap.Explainer(classifier, X_bg, feature_perturbation="tree_path_dependent")
-                            shap_values = explainer(X_for_shap)
-                            used_method = "Explainer (XGB, tree_path_dependent w/bg)"
-                        else:
-                            # try tree_path_dependent without explicit background
-                            explainer = shap.Explainer(classifier, feature_perturbation="tree_path_dependent")
-                            shap_values = explainer(X_for_shap)
-                            used_method = "Explainer (XGB, tree_path_dependent)"
-                    except Exception:
-                        # fallback to interventional
-                        explainer = shap.Explainer(classifier, feature_perturbation="interventional")
-                        shap_values = explainer(X_for_shap)
-                        used_method = "Explainer (XGB, interventional fallback)"
-                else:
-                    # generic classifier (sklearn pipeline etc.)
-                    try:
-                        explainer = shap.Explainer(classifier, X_bg if X_bg is not None else None)
-                        shap_values = explainer(X_for_shap)
-                        used_method = f"Explainer ({type(classifier).__name__})"
-                    except Exception:
-                        # last resort: interventional
-                        explainer = shap.Explainer(classifier, feature_perturbation="interventional")
-                        shap_values = explainer(X_for_shap)
-                        used_method = f"Explainer ({type(classifier).__name__}, interventional)"
-
-            # convert shap_values to the original style used in your pasted block:
-            # shap_values may be either an Explanation object or a numpy array/list for shap older versions
-            if hasattr(shap_values, "values"):
-                # shap.Explanation result
-                # shap_values.values shape (n_samples, n_features) for single output, or (n_samples, n_features, n_classes)
-                vals = shap_values.values
-                # handle multi-output (probabilities) like classic shap_tree
-                if vals.ndim == 3:
-                    # multi-class -> take class 1 contribution if exists
-                    shap_array = np.array(vals[0, :, 1]).reshape(1, -1)
-                    base_val = shap_values.base_values[0][1] if isinstance(shap_values.base_values, (list, np.ndarray)) and np.array(shap_values.base_values).ndim>1 else shap_values.base_values
-                else:
-                    shap_array = np.array(vals[0]).reshape(1, -1)
-                    base_val = shap_values.base_values[0] if isinstance(shap_values.base_values, (list, np.ndarray)) else shap_values.base_values
-            else:
-                # legacy shap returns list/array (older API)
-                if isinstance(shap_values, list):
-                    shap_array = np.array(shap_values[1]).reshape(1, -1)
-                    base_val = explainer.expected_value[1] if isinstance(explainer.expected_value, (list, np.ndarray)) else explainer.expected_value
-                else:
-                    vals = np.asarray(shap_values)
-                    shap_array = (vals[0, :, 1] if vals.ndim == 3 else vals[0]).reshape(1, -1)
-                    base_val = explainer.expected_value
-
-            # prepare safe values limited to number of features of X_for_shap
-            num_features = X_for_shap.shape[1] if hasattr(X_for_shap, 'shape') else len(shap_array.flatten())
-            safe_values = shap_array.flatten()[:num_features]
-
-            # compute base_value neatly
-            if isinstance(base_val, (list, np.ndarray)):
-                if len(np.atleast_1d(base_val)) > 1:
-                    try:
-                        base_value = float(base_val[1])
-                    except Exception:
-                        base_value = float(base_val[0])
-                else:
-                    base_value = float(np.atleast_1d(base_val)[0])
-            else:
-                base_value = float(base_val)
-
-            # feature names: if we transformed, use those, else input_df columns
-            feature_names = list(X_for_shap.columns) if hasattr(X_for_shap, "columns") else input_df.columns.tolist()
-
-            # Build shap.Explanation like your block
-            shap_explanation = shap.Explanation(
-                values=safe_values,
-                base_values=base_value,
-                data=X_for_shap.iloc[0] if hasattr(X_for_shap, 'iloc') else input_df.iloc[0],
-                feature_names=feature_names
-            )
-
-            # store in session_state (as your block expects)
-            st.session_state["shap_explanation"] = shap_explanation
-            st.session_state["prediction"] = int(pred)
-
-            # --- Waterfall Plot ---
-            fig, ax = plt.subplots(figsize=(10, 6))
-            try:
-                shap.plots.waterfall(shap_explanation, show=False)
-                st.pyplot(fig)
-            except Exception:
-                # fallback: horizontal bar of top features
-                shap_df_plot = pd.DataFrame({
-                    'Feature': shap_explanation.feature_names,
-                    'SHAP Value': shap_explanation.values
-                }).sort_values(by='SHAP Value', key=lambda s: np.abs(s), ascending=False).head(10)
-                fig2, ax2 = plt.subplots(figsize=(10,6))
-                colors = ['#126356' if v>0 else '#758fcb' for v in shap_df_plot['SHAP Value']]
-                ax2.barh(shap_df_plot['Feature'], shap_df_plot['SHAP Value'], color=colors)
-                ax2.invert_yaxis()
-                st.pyplot(fig2)
-                plt.close(fig2)
-            plt.close(fig)
-
-            # --- NEW HORIZONTAL BAR: Disease vs No Disease features ---
-            st.subheader("Top factors for the model output")
-            shap_df = pd.DataFrame({
-                'Feature': shap_explanation.feature_names,
-                'Importance': np.abs(shap_explanation.values),
-                'SHAP Value': shap_explanation.values
-            }).sort_values(by='Importance', ascending=False)
-
-            top_pos = shap_df[shap_df['SHAP Value'] > 0].head(5)
-            top_neg = shap_df[shap_df['SHAP Value'] < 0].head(5)
-
-            fig, ax = plt.subplots(figsize=(10, 5))
-            if not top_pos.empty:
-                ax.barh(top_pos['Feature'], top_pos['SHAP Value'], color='#126356', label='Increases Disease Risk')
-            if not top_neg.empty:
-                ax.barh(top_neg['Feature'], top_neg['SHAP Value'], color='#758fcb', label='Reduces Disease Risk')
-            ax.set_xlabel("SHAP Value (Impact on Model Output)", fontsize=12, color='white')
-            ax.set_ylabel("Feature", fontsize=12, color='white')
-            ax.set_title("Most Influential Features for Disease vs No Disease", fontsize=14, color='#126356', fontweight='bold')
-            ax.legend(facecolor='#0E1117', labelcolor='white')
-            ax.set_facecolor("#0E1117")
-            fig.patch.set_facecolor("#103733")
-            ax.tick_params(colors='white', labelsize=10)
-            for spine in ax.spines.values():
-                spine.set_color('#126356')
-            st.pyplot(fig)
-            plt.close()
-
-            # --- Text Summary (exactly as you requested, adapted for diabetes) ---
-            st.subheader("How Features Influence the Prediction")
-
-            exp = st.session_state["shap_explanation"]
-            prediction_label = 'Diabetes' if st.session_state["prediction"] == 1 else 'No Diabetes'
-
-            shap_df_text = pd.DataFrame({
-                'Feature': exp.feature_names,
-                'SHAP Value': exp.values,
-                'Feature Value': exp.data
-            })
-            shap_df_text['Abs SHAP'] = shap_df_text['SHAP Value'].abs()
-            shap_df_text = shap_df_text.sort_values(by='Abs SHAP', ascending=False)
-
-            st.markdown(f"The model predicted **{prediction_label}**. Here's a breakdown of the most influential factors:")
-
-            positive_impact_features = shap_df_text[shap_df_text['SHAP Value'] > 0]
-            if not positive_impact_features.empty:
-                st.markdown("#### Features Increasing the Likelihood of Diabetes:")
-                for _, row in positive_impact_features.head(3).iterrows():
-                    st.write(f"- **{row['Feature']}** (Value: `{row['Feature Value']}`): This was a significant factor pushing the prediction towards disease.")
-
-            negative_impact_features = shap_df_text[shap_df_text['SHAP Value'] < 0]
-            if not negative_impact_features.empty:
-                st.markdown("#### Features Decreasing the Likelihood of Diabetes:")
-                for _, row in negative_impact_features.head(3).iterrows():
-                    st.write(f"- **{row['Feature']}** (Value: `{row['Feature Value']}`): This factor pushed the prediction away from disease.")
-
-        except Exception as e:
-            st.warning("The SHAP explanation was unavailable for this example.")
-
-        # BMI Insight
-        st.markdown("---")
-
-if __name__ == "__main__":
-    diabetes_page()
+            preprocessor = model.named_steps["preprocessor"]
+            classifier = model.named_steps["classifier"]
+            transformed = preprocessor.transform(sample)
+            names = [LABELS.get(n.split("__", 1)[-1], n) for n in preprocessor.get_feature_names_out()]
+            explainer = tree_explainer(MODEL, pipeline=True)
+            base, contributions = explain(explainer, transformed, names, positive)
+            margin = float(classifier.predict(transformed, output_margin=True)[0])
+            show_explanation(base, contributions, "Class 1 · positive", "raw model score (log-odds, not a percentage)", margin)
+        except Exception:
+            LOG.exception("Diabetes SHAP explanation failed")
+            st.warning("The model returned scores, but its explanation could not be verified for this example.")

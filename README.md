@@ -17,9 +17,9 @@ flowchart LR
 
 1. From **Overview**, choose **Open Heart Disease** and keep the fictional sample inputs.
 2. Select **Analyze Heart Health**. The app prepares the input features and passes them to the trained model.
-3. Scroll to the **SHAP visualization** to see which features pushed the model output up or down.
+3. Read the **Explainable AI (SHAP) Visualization** beneath the model result. The waterfall shows the baseline, signed contributions and explained output, with readable feature names and print styling.
 
-I compared **10 classifiers** for my M.Sc. Computer Science dissertation at Dayalbagh Educational Institute and built the Streamlit interface. The overview loads without importing the prediction modules; each tool loads only when opened, and the heart and diabetes models load when an example is submitted. The app also includes diabetes and general-illness demos and a BMI calculator.
+I compared **10 classifiers** for my M.Sc. Computer Science dissertation at Dayalbagh Educational Institute and built the Streamlit interface. The overview loads without importing the prediction modules; each tool loads only when opened, and the heart and diabetes models load when an example is submitted. Diabetes and general illness use the same explanation layout; the BMI calculator shows its formula instead because it does not use a trained model.
 
 **Built by Ankit.**
 
@@ -34,7 +34,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run main_app.py
 ```
 
-Keep the `models/` folder and the bundled diabetes background CSV in place. Use only trusted copies of the bundled serialized models.
+Keep the bundled `models/` folder in place. Use only trusted copies of the bundled serialized models.
 
 ## Code map
 
@@ -42,3 +42,4 @@ Keep the `models/` folder and the bundled diabetes background CSV in place. Use 
 - [heart_disease.py](heart_disease.py): heart prediction and per-prediction SHAP output
 - [diabetes.py](diabetes.py) and [general_disease.py](general_disease.py): other prediction demos
 - [bmi_calculator.py](bmi_calculator.py): BMI calculator
+- [demo_ui.py](demo_ui.py): shared result presentation and class-aware SHAP waterfall
