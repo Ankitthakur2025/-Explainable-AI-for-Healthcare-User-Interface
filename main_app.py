@@ -20,7 +20,7 @@ def open_page(name):
 
 st.html("""
 <div class="masthead">
-  <div class="brand"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true"><path d="M3 13h4l2.2-5.5 3.1 9 2.4-5h6.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Explainable AI</strong><small>Healthcare research demo</small></div></div>
+  <div class="brand"><span class="brand-icon" aria-hidden="true"></span><div><strong>Explainable AI</strong><small>Healthcare research demo</small></div></div>
   <span class="masthead-note"><span class="masthead-dot"></span> M.Sc. Research · Ankit</span>
 </div>
 """)
@@ -33,9 +33,10 @@ if selected == "Overview":
         with narrative:
             st.html("""
             <div class="hero-copy">
-              <div class="lab-brow"><span></span> M.SC. DISSERTATION · BY ANKIT</div>
-              <h1>Explainable AI<br>for Healthcare</h1>
-              <p>Run a fictional case and see not just what the model predicted, but which inputs moved its score and in what direction.</p>
+              <div class="lab-brow"><span></span> RESEARCH LAB · BY ANKIT</div>
+              <h1>Explainable AI<br><em>for Healthcare</em></h1>
+              <p>Explore how a machine learning model reaches a prediction, and see which inputs move its score up or down.</p>
+              <div class="lab-tags"><span>Python</span><span>Streamlit</span><span>SHAP</span></div>
             </div>
             """)
             st.button("Run the heart demo →", type="primary", on_click=open_page, args=("Heart Disease",))
@@ -43,11 +44,13 @@ if selected == "Overview":
             st.html("""
             <figure class="example-card" aria-labelledby="example-heading">
               <figcaption><span>DEMO PREVIEW</span><span>FICTIONAL CASE</span></figcaption>
-              <p class="example-kicker">Heart model prediction</p>
-              <strong id="example-heading">No heart disease</strong>
-              <div class="example-bar" role="img" aria-label="No heart disease score 55 percent and heart disease score 45 percent"><span></span><span></span></div>
-              <div class="example-scores"><span><b>55%</b> No heart disease</span><span><b>45%</b> Heart disease</span></div>
-              <div class="example-note"><b>Next: explain the score</b><span>SHAP shows which features moved it higher or lower.</span></div>
+              <div class="example-overview">
+                <div><p class="example-kicker">HEART MODEL OUTPUT</p><strong id="example-heading">No heart disease</strong>
+                  <span class="example-accessory">Model label, not a diagnosis</span></div>
+                <div class="score-ring" aria-hidden="true"><span>55<small>%</small></span></div>
+              </div>
+              <div class="example-scores"><span><i></i> No heart disease <b>55%</b></span><span><i></i> Heart disease <b>45%</b></span></div>
+              <div class="example-note"><span class="example-insight-icon" aria-hidden="true">↗</span><div><b>What influenced the result?</b><span>Explore the factors with SHAP in the demo.</span></div></div>
             </figure>
             """)
     st.html("""
@@ -69,10 +72,11 @@ if selected == "Overview":
     for start in (0, 2):
         for column, (number, title, category, description) in zip(st.columns(2, gap="medium"), MODULES[start:start + 2]):
             with column, st.container(border=True, key=f"module-{number}"):
-                st.html(f'<div class="module-meta"><span>{number}</span><small>{category}</small></div><h3>{title}</h3><p class="module-description">{description}</p>')
+                st.html(f'<div class="module-meta"><span class="module-icon module-icon-{number}" aria-hidden="true"></span><small>{category}</small></div><h3>{title}</h3><p class="module-description">{description}</p>')
                 st.button(f"Explore {title} →", on_click=open_page, args=(title,), width="stretch")
     st.html("""
     <section class="research-about">
+      <div class="method-stages" aria-label="Research workflow"><span>01 · Evaluate</span><span>02 · Predict</span><span>03 · Explain</span></div>
       <span class="section-kicker">THE RESEARCH</span>
       <h2>From model evaluation to explanation</h2>
       <p>I compared 10 classifiers in my M.Sc. Computer Science dissertation at Dayalbagh Educational Institute and built this interface to make their outputs easier to explore. SHAP explains the model’s behavior, not medical causation.</p>
