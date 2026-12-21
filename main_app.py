@@ -85,32 +85,61 @@ if selected == "Overview":
     st.button("About this project →", on_click=open_page, args=("About",))
 elif selected == "About":
     st.html("""
-    <section class="tool-intro" aria-labelledby="about-heading">
-      <span class="section-kicker">M.SC. COMPUTER SCIENCE · DISSERTATION</span>
-      <h1 id="about-heading">About the project</h1>
-      <p>Explainable AI for Healthcare is an academic research demo by Ankit, based on his dissertation at Dayalbagh Educational Institute. It focuses on a practical question: can you see what influenced a classifier’s output instead of only seeing a score?</p>
-    </section>
-    <div class="about-grid">
-      <article>
-        <span class="section-kicker">01 · DATA AND SCOPE</span>
-        <h2>Three classification tasks</h2>
-        <p>The dissertation used the UCI Heart Disease dataset and the Diabetes Prediction and Disease Prediction Using Machine Learning datasets from Kaggle. These support the heart disease, diabetes, and general illness demos. BMI is a separate calculator that uses a formula, not a trained model.</p>
-      </article>
-      <article>
-        <span class="section-kicker">02 · MODEL EVALUATION</span>
-        <h2>Ten classifiers compared</h2>
-        <p>The dissertation compared methods such as logistic regression, decision trees, Random Forest, boosted trees and ensemble voting. It used accuracy, precision, recall, F1, and confusion matrices to compare performance on the evaluated datasets.</p>
-      </article>
-      <article>
-        <span class="section-kicker">03 · EXPLAINABILITY</span>
-        <h2>What SHAP shows</h2>
-        <p>The research used SHAP to study feature influence across examples and on individual outputs. In the app, the waterfall traces a baseline to the current output. Top Factors compares each contribution against zero, and the written breakdown explains the strongest effects in each direction.</p>
-      </article>
-      <article>
-        <span class="section-kicker">04 · LIMITATIONS</span>
-        <h2>Research, not diagnosis</h2>
-        <p>Results on these datasets do not establish clinical performance. SHAP explains model behavior, not what caused a condition. Scores are not individual health risks. Use the fictional presets and do not enter personal health information.</p>
-      </article>
+    <style>
+      .about-case {display:grid; gap:1rem; margin:.25rem 0 .75rem;}
+      .about-case .about-hero {padding:clamp(1.25rem,4vw,2.65rem); border-radius:1.2rem; background:linear-gradient(115deg,#102b3c,#14564d); color:#f4fffc;}
+      .about-case .about-hero h1 {color:#fff; font-size:clamp(1.85rem,5vw,3.2rem); line-height:1.1; letter-spacing:-.04em; padding:0; margin:.6rem 0;}
+      .about-case .about-hero p {color:#e0f4ee; max-width:62ch; margin:.55rem 0; line-height:1.6;}
+      .about-case .about-hero .section-kicker {color:#a2f2d8;}
+      .about-case .about-byline {font-size:.88rem;}
+      .about-case .about-panel {border:1px solid #d7e5df; border-radius:1rem; background:#f7faf9; padding:clamp(1rem,3vw,1.5rem);}
+      .about-case .about-panel h2 {color:#113e37; letter-spacing:-.02em; font-size:1.35rem; padding:0; margin:0 0 .55rem;}
+      .about-case .about-panel p {color:#36556a; margin:.25rem 0 0; line-height:1.55;}
+      .about-case .about-steps {list-style:none; padding:0; margin:.8rem 0 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem;}
+      .about-case .about-steps li {min-width:0; margin:0; border:1px solid #d7e5df; border-radius:.75rem; background:#fff; padding:.9rem;}
+      .about-case .about-steps h3 {color:#113e37; font-size:1.02rem; padding:0; margin:.35rem 0 0;}
+      .about-case .about-details {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem;}
+      .about-case .about-reading {padding-left:1.15rem; margin:.55rem 0 0; color:#36556a; line-height:1.55;}
+      .about-case .about-reading li {margin-bottom:.35rem;}
+      .about-case .about-limit {border-left:4px solid #8b5d15; background:#fff8e9;}
+      @media(max-width:760px) { .about-case .about-steps,.about-case .about-details {grid-template-columns:1fr;} }
+    </style>
+    <div class="about-case">
+      <section class="about-hero" aria-labelledby="about-heading">
+        <span class="section-kicker">ABOUT THE PROJECT · M.SC. COMPUTER SCIENCE</span>
+        <h1 id="about-heading">What drives a model’s prediction?</h1>
+        <p>A classifier can give you a label without showing why it chose it. I built this Streamlit demo so you can run a fictional case and see which inputs pushed the model’s score up or down.</p>
+        <p class="about-byline"><strong>Built by Ankit</strong> · Dissertation, Dayalbagh Educational Institute</p>
+      </section>
+      <section class="about-panel" aria-labelledby="about-workflow">
+        <h2 id="about-workflow">From dissertation to demo</h2>
+        <ol class="about-steps">
+          <li><span class="section-kicker">01 · EVALUATE</span><h3>Compare 10 classifiers</h3><p>I used accuracy, precision, recall, F1 and confusion matrices to compare how the classifiers performed on the research datasets.</p></li>
+          <li><span class="section-kicker">02 · PREDICT</span><h3>Run a fictional case</h3><p>The demos cover heart disease, diabetes and general illness. Each returns a model label. The separate BMI calculator uses a formula, not a trained model.</p></li>
+          <li><span class="section-kicker">03 · EXPLAIN</span><h3>See what influenced the score</h3><p>I used SHAP to study patterns across examples and added charts and plain-language explanations for individual predictions.</p></li>
+        </ol>
+      </section>
+      <div class="about-details">
+        <section class="about-panel" aria-labelledby="about-shap">
+          <h2 id="about-shap">How to read the SHAP charts</h2>
+          <ul class="about-reading">
+            <li><strong>Waterfall:</strong> Start at the baseline and follow the contributions to the output for this example.</li>
+            <li><strong>Top Factors:</strong> Longer bars show larger effects. For the class shown, positive contributions raise the model output and negative ones lower it.</li>
+          </ul>
+        </section>
+        <section class="about-panel" aria-labelledby="about-data">
+          <h2 id="about-data">Datasets used in the research</h2>
+          <ul class="about-reading">
+            <li><strong>Heart disease:</strong> UCI Heart Disease.</li>
+            <li><strong>Diabetes:</strong> Diabetes Prediction Dataset (Kaggle).</li>
+            <li><strong>General illness:</strong> Disease Prediction Using Machine Learning (Kaggle).</li>
+          </ul>
+        </section>
+      </div>
+      <section class="about-panel about-limit" aria-labelledby="about-limits">
+        <h2 id="about-limits">What the results can’t tell you</h2>
+        <p>Dataset performance does not establish clinical reliability. SHAP explains the model’s output, not what causes an illness. A score is not your personal health risk. Use the fictional presets and don’t enter personal health information.</p>
+      </section>
     </div>
     """)
     st.button("Try the heart example →", type="primary", on_click=open_page, args=("Heart Disease",))
