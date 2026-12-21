@@ -86,35 +86,56 @@ if selected == "Overview":
 elif selected == "About":
     st.html("""
     <style>
-      .about-case {display:grid; gap:1rem; margin:.25rem 0 .75rem;}
-      .about-case .about-hero {padding:clamp(1.25rem,4vw,2.65rem); border-radius:1.2rem; background:linear-gradient(115deg,#102b3c,#14564d); color:#f4fffc;}
-      .about-case .about-hero h1 {color:#fff; font-size:clamp(1.85rem,5vw,3.2rem); line-height:1.1; letter-spacing:-.04em; padding:0; margin:.6rem 0;}
-      .about-case .about-hero p {color:#e0f4ee; max-width:62ch; margin:.55rem 0; line-height:1.6;}
+      .about-case {display:grid; gap:clamp(.9rem,2.3vw,1.5rem); margin:.35rem 0 .9rem;}
+      .about-case .about-hero {display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,.75fr); align-items:center; gap:clamp(1.25rem,3vw,2.5rem); padding:clamp(1.25rem,4vw,3rem); border-radius:1.35rem; background:radial-gradient(ellipse at 96% 5%,#176456 0%,transparent 56%),#112d3c; color:#f4fffc;}
+      .about-case .about-hero h1 {color:#fff; font-size:clamp(2.1rem,5vw,3.65rem); line-height:1.04; letter-spacing:-.055em; padding:0; margin:.65rem 0 .85rem; max-width:16ch;}
+      .about-case .about-hero p {color:#e2f3ed; max-width:55ch; margin:.5rem 0; line-height:1.65;}
       .about-case .about-hero .section-kicker {color:#a2f2d8;}
-      .about-case .about-byline {font-size:.88rem;}
-      .about-case .about-panel {border:1px solid #d7e5df; border-radius:1rem; background:#f7faf9; padding:clamp(1rem,3vw,1.5rem);}
-      .about-case .about-panel h2 {color:#113e37; letter-spacing:-.02em; font-size:1.35rem; padding:0; margin:0 0 .55rem;}
+      .about-case .about-byline {font-size:.9rem; padding-top:.65rem;}
+      .about-case .about-brief {border:1px solid #87c5b367; background:#0d2933a8; border-radius:1rem; padding:clamp(.85rem,2.4vw,1.4rem);}
+      .about-case .about-brief dl {margin:.55rem 0 0;}
+      .about-case .about-brief dl div {display:grid;grid-template-columns:minmax(4.5rem,auto) 1fr;align-items:center;gap:.85rem; padding:.65rem 0;border-bottom:1px solid #beeada34;}
+      .about-case .about-brief dl div:last-child {border-bottom:0;padding-bottom:.15rem;}
+      .about-case .about-brief dt,.about-case .about-brief dd {margin:0;}
+      .about-case .about-brief dt {color:#9cebd1; font-size:1.3rem;font-weight:780;letter-spacing:-.04em;}
+      .about-case .about-brief dd {color:#effaf6; font-size:.9rem; line-height:1.4;}
+      .about-case .about-panel {border:1px solid #d5e2e0; border-radius:1rem; background:#fff; padding:clamp(1rem,2.8vw,1.5rem);}
+      .about-case .about-panel h2 {color:#153b3b; letter-spacing:-.03em; font-size:clamp(1.22rem,2.4vw,1.55rem); padding:0; margin:0 0 .6rem;}
       .about-case .about-panel p {color:#36556a; margin:.25rem 0 0; line-height:1.55;}
-      .about-case .about-steps {list-style:none; padding:0; margin:.8rem 0 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem;}
-      .about-case .about-steps li {min-width:0; margin:0; border:1px solid #d7e5df; border-radius:.75rem; background:#fff; padding:.9rem;}
-      .about-case .about-steps h3 {color:#113e37; font-size:1.02rem; padding:0; margin:.35rem 0 0;}
-      .about-case .about-details {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem;}
-      .about-case .about-reading {padding-left:1.15rem; margin:.55rem 0 0; color:#36556a; line-height:1.55;}
-      .about-case .about-reading li {margin-bottom:.35rem;}
-      .about-case .about-limit {border-left:4px solid #8b5d15; background:#fff8e9;}
-      @media(max-width:760px) { .about-case .about-steps,.about-case .about-details {grid-template-columns:1fr;} }
+      .about-case .about-flow {padding:.1rem 0;}
+      .about-case .about-steps {list-style:none; padding:0; margin:.9rem 0 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem;}
+      .about-case .about-steps li {min-width:0; margin:0; border:1px solid #d5e2e0; border-radius:1rem; padding:1rem 1.1rem; background:#f4f9f6;}
+      .about-case .about-steps li:nth-child(2) {background:#f1f7fb;}
+      .about-case .about-steps li:nth-child(3) {background:#f5f5fa;}
+      .about-case .about-steps h3 {color:#153b3b; font-size:1.04rem; padding:0; margin:.5rem 0 .3rem;}
+      .about-case .about-details {display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(.9rem,2.3vw,1.5rem);}
+      .about-case .about-reading {padding:0; list-style:none; margin:.55rem 0 0; color:#36556a; line-height:1.55;}
+      .about-case .about-reading li {margin:0; padding:.55rem 0; border-top:1px solid #e2ece8;}
+      .about-case .about-reading strong {color:#153b3b;}
+      .about-case .about-limit {border-left:4px solid #936319; background:#fff8e9;}
+      @media(max-width:760px) { .about-case .about-hero,.about-case .about-steps,.about-case .about-details {grid-template-columns:minmax(0,1fr);} }
     </style>
     <div class="about-case">
       <section class="about-hero" aria-labelledby="about-heading">
+        <div>
         <span class="section-kicker">ABOUT THE PROJECT · M.SC. COMPUTER SCIENCE</span>
         <h1 id="about-heading">What drives a model’s prediction?</h1>
         <p>A classifier can give you a label without showing why it chose it. I built this Streamlit demo so you can run a fictional case and see which inputs pushed the model’s score up or down.</p>
         <p class="about-byline"><strong>Built by Ankit</strong> · Dissertation, Dayalbagh Educational Institute</p>
+        </div>
+        <aside class="about-brief" aria-labelledby="about-brief-heading">
+          <strong id="about-brief-heading" class="section-kicker">RESEARCH AT A GLANCE</strong>
+          <dl>
+            <div><dt>10</dt><dd>Classifiers compared</dd></div>
+            <div><dt>3</dt><dd>Interactive model demos</dd></div>
+            <div><dt>SHAP</dt><dd>Explanations for individual predictions</dd></div>
+          </dl>
+        </aside>
       </section>
-      <section class="about-panel" aria-labelledby="about-workflow">
+      <section class="about-panel about-flow" aria-labelledby="about-workflow">
         <h2 id="about-workflow">From dissertation to demo</h2>
         <ol class="about-steps">
-          <li><span class="section-kicker">01 · EVALUATE</span><h3>Compare 10 classifiers</h3><p>I used accuracy, precision, recall, F1 and confusion matrices to compare how the classifiers performed on the research datasets.</p></li>
+          <li><span class="section-kicker">01 · EVALUATE</span><h3>Compare models</h3><p>I used accuracy, precision, recall, F1 and confusion matrices to compare how the classifiers performed on the research datasets.</p></li>
           <li><span class="section-kicker">02 · PREDICT</span><h3>Run a fictional case</h3><p>The demos cover heart disease, diabetes and general illness. Each returns a model label. The separate BMI calculator uses a formula, not a trained model.</p></li>
           <li><span class="section-kicker">03 · EXPLAIN</span><h3>See what influenced the score</h3><p>I used SHAP to study patterns across examples and added charts and plain-language explanations for individual predictions.</p></li>
         </ol>
