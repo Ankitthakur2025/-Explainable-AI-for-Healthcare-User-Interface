@@ -86,39 +86,40 @@ if selected == "Overview":
 elif selected == "About":
     st.html("""
     <style>
-      .about-case {display:grid; gap:clamp(.9rem,2.3vw,1.5rem); margin:.35rem 0 .9rem;}
-      .about-case .about-hero {display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,.75fr); align-items:center; gap:clamp(1.25rem,3vw,2.5rem); padding:clamp(1.25rem,4vw,3rem); border-radius:1.35rem; background:radial-gradient(ellipse at 96% 5%,#176456 0%,transparent 56%),#112d3c; color:#f4fffc;}
-      .about-case .about-hero h1 {color:#fff; font-size:clamp(2.1rem,5vw,3.65rem); line-height:1.04; letter-spacing:-.055em; padding:0; margin:.65rem 0 .85rem; max-width:16ch;}
-      .about-case .about-hero p {color:#e2f3ed; max-width:55ch; margin:.5rem 0; line-height:1.65;}
-      .about-case .about-hero .section-kicker {color:#a2f2d8;}
-      .about-case .about-byline {font-size:.9rem; padding-top:.65rem;}
-      .about-case .about-brief {border:1px solid #87c5b367; background:#0d2933a8; border-radius:1rem; padding:clamp(.85rem,2.4vw,1.4rem);}
+      .about-case {--ink:#132b3b;--muted:#42596a;--line:#d7e1e7;--accent:#08614f;display:grid;gap:clamp(1.3rem,3vw,2.45rem);margin:.55rem 0 1rem;}
+      .about-case .about-hero {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start;gap:clamp(1rem,3.7vw,3rem);padding:clamp(1.15rem,3.6vw,2.7rem);background:#fff;border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:.9rem;}
+      .about-case .about-hero h1 {color:var(--ink);font-size:clamp(1.95rem,4.2vw,3.35rem);line-height:1.08;letter-spacing:-.045em;padding:0;margin:.55rem 0 .85rem;max-width:19ch;overflow-wrap:break-word;}
+      .about-case .about-hero p {color:var(--muted);max-width:59ch;margin:.45rem 0;line-height:1.65;}
+      .about-case .section-kicker {color:var(--accent);font-size:.72rem;letter-spacing:.105em;}
+      .about-case .about-hero .about-byline {font-size:.85rem;margin:.95rem 0 0;padding-top:.8rem;border-top:1px solid var(--line);}
+      .about-case .about-byline strong {color:var(--ink);}
+      .about-case .about-brief {background:#f1f6f7;border:1px solid var(--line);border-radius:.65rem;padding:clamp(.85rem,2.2vw,1.35rem);}
       .about-case .about-brief dl {margin:.55rem 0 0;}
-      .about-case .about-brief dl div {display:grid;grid-template-columns:minmax(4.5rem,auto) 1fr;align-items:center;gap:.85rem; padding:.65rem 0;border-bottom:1px solid #beeada34;}
-      .about-case .about-brief dl div:last-child {border-bottom:0;padding-bottom:.15rem;}
+      .about-case .about-brief dl div {display:grid;grid-template-columns:minmax(3.7rem,auto) 1fr;align-items:baseline;gap:.75rem;padding:.62rem 0;border-top:1px solid var(--line);}
+      .about-case .about-brief dl div:last-child {padding-bottom:.1rem;}
       .about-case .about-brief dt,.about-case .about-brief dd {margin:0;}
-      .about-case .about-brief dt {color:#9cebd1; font-size:1.3rem;font-weight:780;letter-spacing:-.04em;}
-      .about-case .about-brief dd {color:#effaf6; font-size:.9rem; line-height:1.4;}
-      .about-case .about-panel {border:1px solid #d5e2e0; border-radius:1rem; background:#fff; padding:clamp(1rem,2.8vw,1.5rem);}
-      .about-case .about-panel h2 {color:#153b3b; letter-spacing:-.03em; font-size:clamp(1.22rem,2.4vw,1.55rem); padding:0; margin:0 0 .6rem;}
-      .about-case .about-panel p {color:#36556a; margin:.25rem 0 0; line-height:1.55;}
-      .about-case .about-flow {padding:.1rem 0;}
-      .about-case .about-steps {list-style:none; padding:0; margin:.9rem 0 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem;}
-      .about-case .about-steps li {min-width:0; margin:0; border:1px solid #d5e2e0; border-radius:1rem; padding:1rem 1.1rem; background:#f4f9f6;}
-      .about-case .about-steps li:nth-child(2) {background:#f1f7fb;}
-      .about-case .about-steps li:nth-child(3) {background:#f5f5fa;}
-      .about-case .about-steps h3 {color:#153b3b; font-size:1.04rem; padding:0; margin:.5rem 0 .3rem;}
-      .about-case .about-details {display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(.9rem,2.3vw,1.5rem);}
-      .about-case .about-reading {padding:0; list-style:none; margin:.55rem 0 0; color:#36556a; line-height:1.55;}
-      .about-case .about-reading li {margin:0; padding:.55rem 0; border-top:1px solid #e2ece8;}
-      .about-case .about-reading strong {color:#153b3b;}
-      .about-case .about-limit {border-left:4px solid #936319; background:#fff8e9;}
-      @media(max-width:760px) { .about-case .about-hero,.about-case .about-steps,.about-case .about-details {grid-template-columns:minmax(0,1fr);} }
+      .about-case .about-brief dt {color:var(--accent);font-size:1.2rem;font-weight:760;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+      .about-case .about-brief dd {color:var(--muted);font-size:.87rem;line-height:1.4;}
+      .about-case .about-panel h2 {color:var(--ink);letter-spacing:-.025em;font-size:clamp(1.2rem,2.5vw,1.55rem);padding:0;margin:0 0 .55rem;}
+      .about-case .about-panel p {color:var(--muted);margin:.25rem 0 0;line-height:1.58;}
+      .about-case .about-flow {padding:0 .1rem;}
+      .about-case .about-steps {list-style:none;padding:0;margin:.85rem 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.75rem,2.3vw,1.6rem);}
+      .about-case .about-steps li {min-width:0;margin:0;border-top:2px solid #87b5aa;padding:.85rem .15rem 0;}
+      .about-case .about-steps h3 {color:var(--ink);font-size:1.05rem;padding:0;margin:.38rem 0 .25rem;}
+      .about-case .about-details {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(.8rem,2.2vw,1.35rem);}
+      .about-case .about-details .about-panel {min-width:0;background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:clamp(.95rem,2.8vw,1.45rem);}
+      .about-case .about-reading {padding:0;list-style:none;margin:.4rem 0 0;color:var(--muted);line-height:1.55;overflow-wrap:break-word;}
+      .about-case .about-reading li {margin:0;padding:.56rem 0;border-top:1px solid var(--line);}
+      .about-case .about-reading li:last-child {padding-bottom:0;}
+      .about-case .about-reading strong {color:var(--ink);}
+      .about-case .about-limit {border:1px solid #ebdcbd;border-left:3px solid #8c611d;border-radius:.55rem;background:#fcf8ef;padding:clamp(.85rem,2.5vw,1.25rem);}
+      .about-case .about-limit h2 {font-size:1.05rem;margin-bottom:.35rem;}
+      @media(max-width:760px) {.about-case .about-hero,.about-case .about-steps,.about-case .about-details {grid-template-columns:minmax(0,1fr);} .about-case .about-steps li {padding-top:.65rem;}}
     </style>
     <div class="about-case">
       <section class="about-hero" aria-labelledby="about-heading">
         <div>
-        <span class="section-kicker">ABOUT THE PROJECT · M.SC. COMPUTER SCIENCE</span>
+        <span class="section-kicker">M.SC. DISSERTATION · RESEARCH CASE STUDY</span>
         <h1 id="about-heading">What drives a model’s prediction?</h1>
         <p>A classifier can give you a label without showing why it chose it. I built this Streamlit demo so you can run a fictional case and see which inputs pushed the model’s score up or down.</p>
         <p class="about-byline"><strong>Built by Ankit</strong> · Dissertation, Dayalbagh Educational Institute</p>
